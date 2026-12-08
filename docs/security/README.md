@@ -17,4 +17,4 @@ access and storage shared-key authentication are disabled.
 An external Strategy connector is environment-specific. The deployment operator
 configures it outside this repository with approved identity, secret, and network
 controls. The public page never receives a connector credential. It also never
-asks Foundry to decide a legal or enforcement action.
+asks HPD Assistant to decide a legal or enforcement action.

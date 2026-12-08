@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Azure prepares the data. Strategy Mosaic gives every number one meaning. Foundry explains the evidence. Staff make the decision." />
+    <meta name="description" content="Azure prepares the data. Strategy Mosaic gives every number one meaning. HPD Assistant explains the evidence. Staff make the decision." />
     <meta name="theme-color" content="#edf6fb" />
     <title>Azure architecture | HPD Heat &amp; Hot Water</title>
     <link rel="stylesheet" href="/docs/assets.css" />
@@ -16,7 +16,7 @@
         <span class="brand-mark" aria-hidden="true">H</span>
         <span>HPD Heat &amp; Hot Water</span>
       </a>
-      <nav aria-label="Documentation navigation"><a href="/">Demo</a><a href="/docs/">Docs home</a><a href="/docs/architecture.html" aria-current="page">Azure architecture</a><a href="/docs/foundry-integration.html">Foundry integration</a><a href="/docs/strategy-screenshots.html">Strategy views</a><a href="/docs/security-networking.html">Security + networking</a><a href="/docs/azure-ai-costs.html">Azure + AI costs</a><a href="/docs/code-tour.html">Code tour</a></nav>
+      <nav aria-label="Documentation navigation"><a href="/">Demo</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/architecture.html" aria-current="page">Azure architecture</a><a href="/docs/foundry-integration.html">HPD Assistant integration</a><a href="/docs/strategy-screenshots.html">Strategy views</a><a href="/docs/security-networking.html">Security + networking</a><a href="/docs/azure-ai-costs.html">Azure + AI costs</a><a href="/docs/code-tour.html">Code tour</a></nav>
       <button class="theme-button" type="button" data-theme-toggle aria-label="Use dark mode">
         <span data-theme-label>Dark</span>
       </button>
@@ -27,7 +27,7 @@
         <div class="docs-hero__copy">
           <p class="eyebrow">From public record to staff review</p>
           <h1>Azure architecture</h1>
-          <p class="lead">Azure prepares the data. Strategy Mosaic gives every number one meaning. Foundry explains the evidence. Staff make the decision.</p>
+          <p class="lead">Azure prepares the data. Strategy Mosaic gives every number one meaning. HPD Assistant explains the evidence. Staff make the decision.</p>
           <div class="hero-actions">
             <a class="primary-link" href="/">Open live demo</a>
             <a class="secondary-link" href="/docs/">All documentation</a>
@@ -59,7 +59,7 @@
             <article class="fact-card">
               <span>AI role</span>
               <strong>Cited briefing</strong>
-              <p>Foundry explains supplied evidence but cannot change a KPI.</p>
+              <p>HPD Assistant explains supplied evidence but cannot change a KPI.</p>
             </article>
           
     </section>
@@ -107,7 +107,7 @@
             
               <li>
                 <span>7</span>
-                <p>Explain selected evidence with Foundry</p>
+                <p>Explain selected evidence with HPD Assistant</p>
               </li>
             
               <li>
@@ -156,7 +156,7 @@
         </tbody>
       </table>
     </div>
-  
+
 <p>The same CSVs are copied to one-file Strategy folders: <code>strategy-buildings/</code>, <code>strategy-complaints/</code>, <code>strategy-violations/</code>, and <code>strategy-requests-311/</code>. This layout meets Strategy&#39;s requirement that a folder share one file type and schema.</p>
 <p>The same files are copied under <code>archive/YYYY-MM-DD/</code>.</p>
 <h3>3. Create building facts</h3>
@@ -185,15 +185,16 @@
       <table>
         <thead><tr><th scope="col">Service</th><th scope="col">Purpose</th><th scope="col">Status</th></tr></thead>
         <tbody>
-          <tr><td>ADLS Gen2 Storage</td><td>Stores stable current files and dated archives for Strategy</td><td>Implemented in Bicep</td></tr><tr><td>Azure Container Apps</td><td>Hosts the review API and public Practice page</td><td>Prepared</td></tr><tr><td>Azure Container Registry</td><td>Stores the application image</td><td>Prepared</td></tr><tr><td>Application Insights</td><td>Records safe app operations</td><td>Prepared</td></tr><tr><td>Log Analytics</td><td>Stores storage, app, and deployment diagnostics</td><td>Prepared</td></tr><tr><td>Azure Budget</td><td>Sends actual and forecast cost alerts</td><td>Prepared</td></tr><tr><td>Microsoft Foundry project</td><td>Hosts the cited HPD briefing agent and model deployment</td><td>Deployed</td></tr>
+          <tr><td>ADLS Gen2 Storage</td><td>Stores stable current files and dated archives for Strategy</td><td>Implemented in Bicep</td></tr><tr><td>Azure Container Apps</td><td>Hosts the review API and public Practice page</td><td>Prepared</td></tr><tr><td>Azure Container Registry</td><td>Stores the application image</td><td>Prepared</td></tr><tr><td>Application Insights</td><td>Records safe app operations</td><td>Prepared</td></tr><tr><td>Log Analytics</td><td>Stores storage, app, and deployment diagnostics</td><td>Prepared</td></tr><tr><td>Azure Budget</td><td>Sends actual and forecast cost alerts</td><td>Prepared</td></tr><tr><td>Microsoft Foundry project</td><td>Hosts HPD Assistant, one fixed model, and one cost-mode router deployment</td><td>Fixed model deployed; router declared in Bicep</td></tr>
         </tbody>
       </table>
     </div>
-  
-<h3>Foundry briefing</h3>
-<p>The <code>hpd-review-agent</code> is a code-deployed hosted agent. It uses the Responses protocol and the configured <code>gpt-5.4-mini</code> deployment.</p>
+
+<h3>HPD Assistant technical runtime</h3>
+<p>The <code>hpd-review-agent</code> is a code-deployed Microsoft Foundry hosted agent. It uses the Responses protocol. A bounded request chooses either the configured <code>gpt-5.4-mini</code> deployment or the configured <code>model-router</code> deployment.</p>
+<p>The router uses <code>cost</code> mode and a two-model subset: GPT-5.4 mini and GPT-5.4 nano. It reports the inner model that answered. The app does not present the router alias as the actual model.</p>
 <p>Strategy Mosaic remains the source of metric definitions. The agent cannot recalculate a Strategy metric. It can explain the supplied evidence, unknowns, suggested follow-up, and linked HPD guidance.</p>
-<p>The deployed demo calls <code>hpd-review-agent</code> through <code>FOUNDRY_AGENT_ENDPOINT</code>. Local tests use the deterministic Practice provider. That fallback is visible in the user interface and never pretends to be a live model response.</p>
+<p>The deployed demo calls <code>hpd-review-agent</code> through <code>FOUNDRY_AGENT_ENDPOINT</code>. Local tests use the deterministic Practice provider. That mode is visible in the user interface and never pretends to be a live model response.</p>
 <p>The agent is deployed as an active hosted agent version and the public app is authorized with the Foundry Agent Consumer role. The agent identity has the separate Cognitive Services OpenAI User role needed to call the model.</p>
 <h3>ADLS controls</h3>
 <ul><li>Hierarchical namespace is enabled.</li><li>Anonymous blob access is disabled.</li><li>Shared storage key access is disabled.</li><li>The app and developer receive Storage Blob Data Contributor only where they</li></ul>
@@ -218,8 +219,8 @@
         <strong>For demo purposes only</strong>
         <p>Not an official city service. It does not provide legal or emergency advice.</p>
       </div>
-      <nav aria-label="Footer navigation"><a href="/#limits">Privacy and data limits</a><a href="/#limits">Terms</a><a href="/docs/architecture.html">How this was built</a><a href="/docs/">Docs home</a><a href="https://learn.microsoft.com/azure/ai-foundry/">Microsoft Foundry</a></nav>
-      <p class="colophon">Last updated 2026-11-24 · local-pending · Heat and Hot Water implementation · Last updated 0 days ago - content current as of that date.</p>
+      <nav aria-label="Footer navigation"><a href="/#limits">Privacy and data limits</a><a href="/#limits">Terms</a><a href="/#glossary">Glossary</a><a href="/docs/architecture.html">How this was built</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="https://learn.microsoft.com/azure/ai-foundry/">Microsoft Foundry</a></nav>
+      <p class="colophon">Last updated 2026-12-08 · local-pending · Heat and Hot Water implementation · Last updated 0 days ago - content current as of that date.</p>
     </footer>
   </body>
 </html>

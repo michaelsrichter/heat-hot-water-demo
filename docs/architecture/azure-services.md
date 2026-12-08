@@ -8,20 +8,25 @@
 | Application Insights | Records safe app operations | Prepared |
 | Log Analytics | Stores storage, app, and deployment diagnostics | Prepared |
 | Azure Budget | Sends actual and forecast cost alerts | Prepared |
-| Microsoft Foundry project | Hosts the cited HPD briefing agent and model deployment | Deployed |
+| Microsoft Foundry project | Hosts HPD Assistant, one fixed model, and one cost-mode router deployment | Fixed model deployed; router declared in Bicep |
 
-## Foundry briefing
+## HPD Assistant technical runtime
 
-The `hpd-review-agent` is a code-deployed hosted agent. It uses the Responses
-protocol and the configured `gpt-5.4-mini` deployment.
+The `hpd-review-agent` is a code-deployed Microsoft Foundry hosted agent. It uses
+the Responses protocol. A bounded request chooses either the configured
+`gpt-5.4-mini` deployment or the configured `model-router` deployment.
+
+The router uses `cost` mode and a two-model subset: GPT-5.4 mini and GPT-5.4
+nano. It reports the inner model that answered. The app does not present the
+router alias as the actual model.
 
 Strategy Mosaic remains the source of metric definitions. The agent cannot
 recalculate a Strategy metric. It can explain the supplied evidence, unknowns,
 suggested follow-up, and linked HPD guidance.
 
 The deployed demo calls `hpd-review-agent` through `FOUNDRY_AGENT_ENDPOINT`.
-Local tests use the deterministic Practice provider. That fallback is visible
-in the user interface and never pretends to be a live model response.
+Local tests use the deterministic Practice provider. That mode is visible in
+the user interface and never pretends to be a live model response.
 
 The agent is deployed as an active hosted agent version and the public app is
 authorized with the Foundry Agent Consumer role. The agent identity has the

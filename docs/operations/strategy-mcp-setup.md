@@ -12,7 +12,7 @@
 | Token URL | `https://studio.strategy.com/collaboration/token` |
 | Auth URL | `https://studio.strategy.com/collaboration/authorize` |
 | Refresh URL | `https://studio.strategy.com/collaboration/token` |
-| Scopes | `offline_access mcp:stream` |
+| Scopes | `offline_access openid mcp:stream` |
 
 Use the user-visible Strategy environment URL
 `https://studio.strategy.com` when Foundry asks for a separate Strategy MCP
@@ -43,21 +43,31 @@ connection token to Foundry. It does not store or query HPD data.
 ## Foundry connection status
 
 The `strategy-mosaic-mcp` connection and `strategy-tools` toolbox are created.
-OAuth consent is complete. Authenticated `tools/list`, `get_projects`, and
-`get_models` calls succeed.
+OAuth consent is complete. On 7 December 2026, the signed-in operator
+successfully used the `hpd-strategy-mcp-reader:2` prompt agent to call
+read-only MCP tools:
 
-The signed-in Strategy user can currently access:
+- `get_projects`;
+- `get_models`;
+- `get_semantics`; and
+- `query`.
 
+The signed-in Strategy user now sees:
+
+- project: `microsoft`;
+- model: `Heat and Hot Water Review Model`;
 - project: `Strategy Showcase`;
 - model: `Retail Orders Sales Performance Model (global)`.
 
-The MCP server does not currently expose the **Heat and Hot Water Review
-Model** to this user. A Strategy content owner or administrator must:
+The `microsoft` project exposes two governed metrics for the Heat model:
 
-1. publish that Mosaic model in the Strategy Showcase project, or move an
-   equivalent model there;
-2. certify it for MCP access; and
-3. grant the consented Strategy user view access to it.
+- `distinct complaints (1)`; and
+- `candidate violation count (1)`.
+
+The model has complaint and violation status attributes, but it does not expose
+governed **Open Complaints** or **Open Candidate Violations** measures. A later
+raw-status query must be approved and tested before the demo labels it as a
+governed open-work metric.
 
 ## Verify
 
@@ -65,12 +75,23 @@ From the repository root:
 
 ```powershell
 $env:AZURE_DEV_USER_AGENT = "microsoft_foundry_skill"
-azd ai agent invoke hpd-review-agent --new-session "Use Strategy Mosaic MCP to list the Heat and Hot Water model metrics and return the current Open Complaints and Open Candidate Violations values."
+azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session "Use live Strategy MCP only. Confirm project microsoft and model Heat and Hot Water Review Model. Call get_semantics once, then run one query for SUM(""distinct complaints (1)"") and SUM(""candidate violation count (1)"") grouped by borough. Return exact MCP values and the source snapshot timestamp."
 ```
 
-A successful response names the **Heat and Hot Water Review Model**, reads its
-governed semantics, and cites Mosaic MCP as the source of the current values.
+A successful response returns five borough rows from the `microsoft` project.
+On 7 December 2026, the query returned the following totals:
 
-Until the model is exposed, keep the public demo on the governed ADLS snapshot.
-The hosted agent remains healthy and uses the snapshot; the Foundry toolbox is
-ready for a user-authenticated client.
+| Borough | Distinct complaints | Candidate violation count |
+|---|---:|---:|
+| Bronx | 10,291 | 1,875 |
+| Brooklyn | 8,860 | 1,086 |
+| Manhattan | 7,650 | 1,080 |
+| Queens | 4,139 | 375 |
+| Staten Island | 249 | 42 |
+
+The MCP model reported a source snapshot end of `2026-11-24 00:00:00.000`.
+
+The public demo now uses this verified MCP result for borough totals. It caches
+the operator-run result because anonymous visitors cannot complete per-user
+Strategy OAuth. Open-work counts and 311 context remain labeled as governed
+snapshot metrics until separate approved measures exist.

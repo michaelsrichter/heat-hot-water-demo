@@ -14,6 +14,7 @@
   --warm-soft: #fff0e3;
   --ice: #bfe7f8;
   --shadow: 0 22px 55px rgb(30 80 105 / 11%);
+  --on-brand: #ffffff;
   font-family: "Segoe UI", system-ui, sans-serif;
   background: var(--bg);
   color: var(--ink);
@@ -37,6 +38,7 @@
   --warm-soft: #4b2d1d;
   --ice: #1b4559;
   --shadow: 0 22px 55px rgb(0 0 0 / 30%);
+  --on-brand: #06202d;
 }
 
 * {
@@ -92,7 +94,7 @@ pre:focus-visible {
   z-index: 100;
   padding: 10px 14px;
   border-radius: 10px;
-  color: white;
+  color: var(--on-brand);
   background: var(--brand-strong);
   transform: translateY(-150%);
 }
@@ -131,10 +133,10 @@ pre:focus-visible {
   height: 34px;
   place-items: center;
   border-radius: 11px 11px 16px 16px;
-  color: #fff;
+  color: var(--on-brand);
   background: linear-gradient(145deg, var(--brand), var(--brand-strong));
   box-shadow: inset 0 -4px 0 var(--warm);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
 }
 
 .docs-header nav {
@@ -213,7 +215,7 @@ pre:focus-visible {
 .docs-hero__copy h1 {
   max-width: 850px;
   margin: 0 0 22px;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: clamp(3rem, 6.2vw, 5.75rem);
   line-height: 0.99;
   letter-spacing: -0.045em;
@@ -256,7 +258,7 @@ pre:focus-visible {
 }
 
 .primary-link {
-  color: #fff;
+  color: var(--on-brand);
   background: var(--brand);
   box-shadow: 0 10px 28px color-mix(in srgb, var(--brand) 26%, transparent);
 }
@@ -377,7 +379,7 @@ pre:focus-visible {
 
 .section-heading h2 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: clamp(2rem, 3.5vw, 3.1rem);
 }
 
@@ -415,7 +417,7 @@ pre:focus-visible {
   height: 32px;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
+  color: var(--on-brand);
   background: var(--brand);
   font-weight: 850;
 }
@@ -451,7 +453,7 @@ pre:focus-visible {
 .source-section h4,
 .related-links h2 {
   color: var(--ink);
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   line-height: 1.12;
 }
 
@@ -757,7 +759,7 @@ pre:focus-visible {
 
 .cost-grid article h2 {
   margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
 }
 
 .related-links {
@@ -799,7 +801,7 @@ pre:focus-visible {
 }
 
 .docs-card strong {
-  font-family: Georgia, "Times New Roman", serif;
+  font-family: inherit;
   font-size: 1.38rem;
 }
 

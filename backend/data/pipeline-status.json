@@ -10,8 +10,64 @@
   "strategy_dashboard": "Heat and Hot Water Review Dashboard",
   "strategy_refresh": "adls-scheduled",
   "strategy_as_of": "2026-11-24",
-  "strategy_source": "strategy-mosaic-snapshot",
-  "strategy_mcp_status": "not_configured",
+  "strategy_source": "strategy-mosaic-mcp",
+  "strategy_mcp_status": "configured",
+  "strategy_mcp_notice": "Live Strategy MCP is verified for the microsoft project. Borough complaint and candidate-violation totals were queried on 7 December 2026 from a model whose source snapshot ends 24 November 2026. Open-work counts remain governed snapshot metrics.",
+  "strategy_mcp_scope": "borough-metrics",
+  "strategy_mcp_trace": {
+    "mode": "live",
+    "project": "microsoft",
+    "model": "Heat and Hot Water Review Model",
+    "notice": "Live MCP result captured on 7 December 2026. The public page caches this operator-run query instead of calling Strategy MCP for every visitor. The model source snapshot ends 24 November 2026.",
+    "queried_at": "2026-12-07T16:20:19Z",
+    "source_snapshot_end": "2026-11-24T00:00:00",
+    "response_id": "resp_08fac7183f2cffc0006b16dbde5e20819095df620000312559",
+    "response_model": "gpt-5.4-nano-2026-03-17",
+    "trace": [
+      {
+        "tool": "get_projects",
+        "purpose": "Verify which Strategy projects the signed-in operator can access.",
+        "request": {},
+        "response_preview": "Available Projects (2): microsoft; Strategy Showcase"
+      },
+      {
+        "tool": "get_models",
+        "purpose": "Verify the model exposed in the microsoft project.",
+        "request": {
+          "project": "microsoft",
+          "only_mosaic_models": false
+        },
+        "response_preview": "Heat and Hot Water Review Model | Type: Mosaic Model"
+      },
+      {
+        "tool": "get_semantics",
+        "purpose": "Read the exact governed dimensions and metrics before querying.",
+        "request": {
+          "project": "microsoft",
+          "model": "Heat and Hot Water Review Model"
+        },
+        "response_preview": "Governed metrics: distinct complaints (1); candidate violation count (1). Borough and source snapshot end are available attributes."
+      },
+      {
+        "tool": "query",
+        "purpose": "Read complaint and candidate-violation totals for each borough.",
+        "request": {
+          "project": "microsoft",
+          "query": "SELECT \"borough (4)__id\" AS \"Borough\", SUM(\"distinct complaints (1)\") AS \"Distinct Complaints\", SUM(\"candidate violation count (1)\") AS \"Candidate Violation Count\" FROM \"microsoft\".\"Heat and Hot Water Review Model\" GROUP BY \"borough (4)__id\" ORDER BY \"Borough\" LIMIT 10"
+        },
+        "response_preview": "5 rows: BRONX 10,291 / 1,875; BROOKLYN 8,860 / 1,086; MANHATTAN 7,650 / 1,080; QUEENS 4,139 / 375; STATEN ISLAND 249 / 42"
+      },
+      {
+        "tool": "query",
+        "purpose": "Read the latest source snapshot timestamp from the model.",
+        "request": {
+          "project": "microsoft",
+          "query": "SELECT MAX(\"source snapshot end (1)\") AS \"Source Snapshot End\" FROM \"microsoft\".\"Heat and Hot Water Review Model\""
+        },
+        "response_preview": "Source Snapshot End: 2026-11-24 00:00:00.000"
+      }
+    ]
+  },
   "totals": [
     {
       "label": "Source rows",
@@ -29,19 +85,19 @@
   "kpis": [
     {
       "id": "unresolved-complaints",
-      "label": "Unresolved heat or hot-water complaints",
+      "label": "Heat or hot-water complaints still open",
       "value": 3786,
       "unit": "complaints",
-      "definition": "Distinct complaint IDs whose latest complaint_status is OPEN in the Strategy source snapshot.",
+      "definition": "Separate complaint IDs whose latest saved status is open. This may differ from the source's current status today.",
       "why_it_matters": "Shows the main complaint queue for supervisors to review now.",
       "strategy_object": "Open Complaints"
     },
     {
       "id": "unresolved-candidate-violations",
-      "label": "Unresolved candidate violations",
+      "label": "Possible violations still open (candidate records)",
       "value": 4686,
       "unit": "violations",
-      "definition": "Distinct candidate violation IDs whose violationstatus is Open. The heat classification still needs review.",
+      "definition": "Separate possible violation records whose source status is Open. A staff member must confirm that the record is a heat or hot-water violation.",
       "why_it_matters": "Shows possible enforcement records that may need staff verification.",
       "strategy_object": "Open Candidate Violations"
     },
@@ -56,34 +112,36 @@
     },
     {
       "id": "distinct-complaints",
-      "label": "Distinct heat or hot-water complaints",
+      "label": "Separate heat or hot-water complaints",
       "value": 31189,
       "unit": "complaints",
-      "definition": "Distinct complaint_id values. Problem rows are not counted as separate complaints.",
+      "definition": "One count for each complaint ID. A complaint with several problem rows is still counted only once.",
       "why_it_matters": "Prevents one complaint with several problem rows from being counted more than once.",
-      "strategy_object": "Distinct Complaints"
+      "strategy_object": "Distinct Complaints",
+      "source": "strategy-mosaic-mcp"
     },
     {
       "id": "candidate-violations",
-      "label": "Candidate violation records",
+      "label": "Possible violation records (candidate)",
       "value": 4458,
       "unit": "candidate violations",
-      "definition": "Distinct violation IDs found by the provisional heat or hot-water text screen and linked at building level.",
+      "definition": "Separate records found by the provisional heat or hot-water word match. These are flagged for review; they are not confirmed violations.",
       "why_it_matters": "Flags building histories for review without claiming that a particular complaint caused a violation.",
-      "strategy_object": "Candidate Violation Count"
+      "strategy_object": "Candidate Violation Count",
+      "source": "strategy-mosaic-mcp"
     },
     {
       "id": "buildings-with-candidate-violations",
-      "label": "Buildings with a candidate violation",
+      "label": "Buildings with a possible violation to review",
       "value": 1693,
       "unit": "buildings",
-      "definition": "Buildings in the complaint summary with at least one candidate violation record.",
+      "definition": "Buildings in the complaint summary with at least one possible violation record. A person still needs to verify it.",
       "why_it_matters": "Narrows the review set while preserving buildings with no matching violation.",
       "strategy_object": "Building \u2192 Candidate Violation Count"
     },
     {
       "id": "supporting-311-requests",
-      "label": "Supporting 311 requests",
+      "label": "Related 311 requests (extra context)",
       "value": 30297,
       "unit": "requests",
       "definition": "HPD heat or hot-water 311 requests in the source window. These remain supporting context until the linkage is validated.",
@@ -187,7 +245,7 @@
       "order": 6,
       "id": "briefing",
       "title": "Prepare a cited briefing",
-      "owner": "Foundry IQ",
+      "owner": "HPD Assistant",
       "detail": "Read the governed facts and approved HPD guidance, then draft a review-ready summary.",
       "status": "configured",
       "artifact": "HPD Review Agent"

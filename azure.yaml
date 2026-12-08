@@ -43,15 +43,24 @@ services:
         sku:
           name: GlobalStandard
           capacity: 10
+      - name: hpd-assistant-router
+        model:
+          format: OpenAI
+          name: model-router
+          version: "2025-11-18"
+        sku:
+          name: GlobalStandard
+          capacity: 10
   hpd-review-agent:
     project: src/hpd-review-agent
     host: azure.ai.agent
     language: python
     uses:
       - ai-project
+      - strategy-tools
     kind: hosted
     name: hpd-review-agent
-    description: Prepares cited, plain-language HPD heat and hot-water review briefings.
+    description: Prepares cited, person-reviewed HPD Assistant heat and hot-water plans.
     startupCommand: uvicorn main:app --host 0.0.0.0 --port 8088
     codeConfiguration:
       runtime: python_3_13
@@ -64,6 +73,14 @@ services:
     environmentVariables:
       - name: AZURE_AI_MODEL_DEPLOYMENT_NAME
         value: gpt-5-4-mini
+      - name: AZURE_AI_MODEL_ROUTER_DEPLOYMENT_NAME
+        value: hpd-assistant-router
+      - name: TOOLBOX_ENDPOINT
+        value: "${TOOLBOX_STRATEGY_TOOLS_MCP_ENDPOINT}"
+      - name: STRATEGY_MCP_SERVER_URL
+        value: https://studio.strategy.com/collaboration/mcp/mosaic
+      - name: STRATEGY_MCP_CONNECTION_ID
+        value: strategy-mosaic-mcp
       - name: AZURE_OPENAI_API_VERSION
         value: "2025-04-01-preview"
     protocols:

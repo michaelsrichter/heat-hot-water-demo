@@ -7,16 +7,21 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from .assistant_config import AssistantConfigStore
 from .briefings import create_briefing_provider, foundry_agent_endpoint
 from .fixtures import ScenarioRepository, data_path
-from .models import Overview, ReviewRequest, ReviewRun, ScenarioSummary
+from .models import (
+    AlertThresholds,
+    BuildingAlertSignal,
+    BuildingWindowCount,
+    Overview,
+    ReviewRequest,
+    ReviewRun,
+    ScenarioSummary,
+)
 from .pipeline import create_pipeline_manifest_provider
 from .rate_limit import BoundedRateLimiter
-from .services import (
-    RULE_VERSION,
-    ProvisionalEligibilityEvaluator,
-    ReviewCoordinator,
-)
+from .services import RULE_VERSION, BuildingAlertEvaluator, ReviewCoordinator
 
 
 @asynccontextmanager
@@ -25,7 +30,8 @@ async def lifespan(app: FastAPI):
     app.state.repository = repository
     app.state.coordinator = ReviewCoordinator(repository)
     app.state.pipeline_manifest = create_pipeline_manifest_provider()
-    app.state.briefing_provider = create_briefing_provider()
+    app.state.assistant_config = AssistantConfigStore.load()
+    app.state.briefing_provider = create_briefing_provider(app.state.assistant_config)
     yield
 
 
@@ -61,7 +67,8 @@ async def security_headers(request: Request, call_next):
 
 @app.get("/api/overview", response_model=Overview)
 def overview(request: Request) -> Overview:
-    evaluator = ProvisionalEligibilityEvaluator()
+    evaluator = BuildingAlertEvaluator()
+    default_thresholds = AlertThresholds()
     scenarios = request.app.state.repository.load_all()
     summaries = [
         ScenarioSummary(
@@ -71,10 +78,43 @@ def overview(request: Request) -> Overview:
             source_snapshot_date=scenario.source_snapshot_date,
             simulated_review_date=scenario.simulated_review_date,
             eligible_count=sum(
-                evaluator.evaluate(building, scenario.simulated_review_date)[0]
+                evaluator.evaluate(building, default_thresholds)[0]
                 for building in scenario.buildings
             ),
             building_count=len(scenario.buildings),
+            window_counts=[
+                BuildingWindowCount(
+                    window_days=window_days,
+                    complaints=sum(
+                        next(
+                            count.complaints
+                            for count in building.window_counts
+                            if count.window_days == window_days
+                        )
+                        for building in scenario.buildings
+                    ),
+                    candidate_violations=sum(
+                        next(
+                            count.candidate_violations
+                            for count in building.window_counts
+                            if count.window_days == window_days
+                        )
+                        for building in scenario.buildings
+                    ),
+                )
+                for window_days in (7, 14, 30)
+            ],
+            buildings=[
+                BuildingAlertSignal(
+                    building_id=building.building_id,
+                    label=building.label,
+                    borough=building.borough,
+                    service_area=building.service_area,
+                    owner_team=building.owner_team,
+                    window_counts=building.window_counts,
+                )
+                for building in scenario.buildings
+            ],
         )
         for scenario in scenarios
     ]
@@ -97,9 +137,9 @@ def overview(request: Request) -> Overview:
         mode="practice",
         rule_version=RULE_VERSION,
         rule_description=(
-            "Practice only: an approved-class heat or hot-water violation is open, "
-            "its recorded correction date has passed, and the building has at least "
-            "two distinct complaints in the practice window."
+            "Practice only: either the complaint threshold or the candidate-violation "
+            "threshold is reached inside the selected 7-, 14-, or 30-day window. "
+            "An alert queues a plan for a person; it does not make an enforcement decision."
         ),
         source_limitations=[
             "The visible buildings and counts are synthetic. They are not HPD records.",
@@ -109,6 +149,11 @@ def overview(request: Request) -> Overview:
                 "The public aggregate snapshot refreshes daily; the visible building "
                 "review records remain synthetic practice data."
             ),
+            (
+                "The public MCP refresh uses approved borough totals. Date attributes "
+                "exist, but no event-date trend query is approved yet. Any practice "
+                "trend is labeled synthetic."
+            ),
         ],
         scenarios=summaries,
         service_areas=service_areas,
@@ -117,6 +162,9 @@ def overview(request: Request) -> Overview:
         foundry_connection=(
             "configured" if foundry_agent_endpoint() and os.getenv("FAKE_AI") != "1" else
             "not_configured"
+        ),
+        assistant=request.app.state.assistant_config.public_configuration(
+            bool(foundry_agent_endpoint())
         ),
     )
 
@@ -139,10 +187,16 @@ def run_review(payload: ReviewRequest, request: Request) -> ReviewRun:
         )
     try:
         run = request.app.state.coordinator.run(
-            payload.scenario_id, payload.service_area
+            payload.scenario_id,
+            payload.service_area,
+            payload.alert_thresholds,
+            payload.preferences,
         )
         pipeline = request.app.state.pipeline_manifest.load()
-        run.briefing = request.app.state.briefing_provider.create(run, pipeline)
+        if run.alerted_building_count:
+            run.briefing = request.app.state.briefing_provider.create(
+                run, pipeline, payload.preferences
+            )
         return run
     except KeyError as error:
         raise HTTPException(
@@ -193,7 +247,7 @@ def practice_record(
     main {{ width: min(760px, calc(100% - 40px)); margin: 54px auto; }}
     .notice {{ padding: 10px 14px; border-radius: 999px; color: #8c4318;
       background: #fff0e3; display: inline-block; font-weight: 700; }}
-    h1 {{ margin: 22px 0 10px; font-family: Georgia, serif; font-size: 2.8rem; }}
+    h1 {{ margin: 22px 0 10px; font-family: inherit; font-size: 2.8rem; }}
     .lead {{ color: #536b7a; font-size: 1.08rem; line-height: 1.6; }}
     dl {{ margin: 28px 0; padding: 0 24px; border: 1px solid #cbdde8;
       border-radius: 20px; background: white; }}
@@ -212,7 +266,7 @@ def practice_record(
     <span class="notice">Synthetic practice record - not a real HPD case</span>
     <h1>{escape(building.label)}</h1>
     <p class="lead">
-      Use this page to see the exact practice facts that were sent to Foundry.
+      Use this page to see the exact practice facts that were sent to HPD Assistant.
       It does not contain resident details and is not an official city record.
     </p>
     <dl>
@@ -225,6 +279,13 @@ def practice_record(
       <div><dt>Distinct complaints</dt>
         <dd>{building.distinct_complaints} in {building.complaint_window_days} days</dd>
       </div>
+      <div><dt>Window counts</dt><dd>{
+        "; ".join(
+          f"{count.window_days} days: {count.complaints} complaints, "
+          f"{count.candidate_violations} candidate violations"
+          for count in building.window_counts
+        )
+      }</dd></div>
       <div><dt>Violation ID</dt><dd>{escape(violation.violation_id)}</dd></div>
       <div><dt>Violation status</dt><dd>{escape(violation.status)}</dd></div>
       <div><dt>Recorded correction date</dt>
@@ -244,13 +305,14 @@ def practice_record(
 
 
 @app.get("/health")
-def health() -> dict[str, object]:
+def health(request: Request) -> dict[str, object]:
+    pipeline = request.app.state.pipeline_manifest.load()
     return {
         "status": "available",
         "mode": "practice",
         "checks": {
             "practice_data": "configured",
-            "strategy": "adls_scheduled",
+            "strategy": pipeline.manifest_source,
             "foundry": (
                 "configured"
                 if foundry_agent_endpoint() and os.getenv("FAKE_AI") != "1"
@@ -258,9 +320,10 @@ def health() -> dict[str, object]:
             ),
         },
         "meaning": (
-            "Available for practice. A configured Foundry endpoint does not replace "
+            "Available for practice. A configured HPD Assistant endpoint does not replace "
             "staff verification."
         ),
+        "data_notice": pipeline.manifest_notice,
     }
 
 

@@ -2,24 +2,27 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from app.briefings import _responses_url
+from app.assistant_config import AssistantConfigStore
+from app.briefings import _response_telemetry, _responses_url
 from app.fixtures import ScenarioRepository
 from app.main import app
+from app.models import AlertThresholds, AssistantPreferences
 from app.services import ProvisionalEligibilityEvaluator, ReviewCoordinator
 
 FIXTURE = Path(__file__).parents[1] / "data" / "practice-scenarios.json"
 
 
-def test_starting_scenario_has_two_eligible_items() -> None:
+def test_starting_scenario_queues_three_alerts_for_person_review() -> None:
     run = ReviewCoordinator(ScenarioRepository(FIXTURE)).run("winter-start")
 
     assert run.eligible_count == 2
-    assert run.strategy_count == 2
-    assert {item.building_id for item in run.items} == {"BLD-101", "BLD-103", "BLD-105"}
+    assert run.strategy_count == 3
+    assert run.alerted_building_count == 3
+    assert {item.building_id for item in run.items} == {"BLD-101", "BLD-102", "BLD-103"}
     assert {item.state for item in run.items} == {"new", "needs_verification"}
     assert {item.owner_team for item in run.items} == {
         "Bronx Response Team",
-        "Brooklyn Heights Response Team",
+        "Brooklyn North Response Team",
         "Manhattan Housing Response Team",
     }
     assert all(item.action_plan for item in run.items)
@@ -28,25 +31,62 @@ def test_starting_scenario_has_two_eligible_items() -> None:
 def test_later_scenario_carries_items_forward_and_handles_closed_violation() -> None:
     run = ReviewCoordinator(ScenarioRepository(FIXTURE)).run("one-week-later")
 
-    assert run.eligible_count == 4
+    assert run.eligible_count == 3
     assert run.strategy_count == 4
     by_id = {item.building_id: item for item in run.items}
     assert by_id["BLD-101"].state == "carried_forward"
-    assert by_id["BLD-102"].state == "new"
+    assert by_id["BLD-102"].state == "carried_forward"
     assert by_id["BLD-103"].state == "needs_verification"
-    assert by_id["BLD-104"].state == "new"
     assert "BLD-105" not in by_id
     assert by_id["BLD-106"].state == "new"
 
 
 def test_review_can_focus_on_one_service_area() -> None:
     run = ReviewCoordinator(ScenarioRepository(FIXTURE)).run(
-        "winter-start", "Brooklyn Heights"
+        "winter-start",
+        "Brooklyn Heights",
+        AlertThresholds(complaint_count=2, violation_count=2, window_days=14),
     )
 
     assert {item.building_id for item in run.items} == {"BLD-105"}
     assert run.eligible_count == 1
     assert run.strategy_count == 1
+
+
+def test_alert_uses_either_threshold_inside_the_selected_window() -> None:
+    coordinator = ReviewCoordinator(ScenarioRepository(FIXTURE))
+    run = coordinator.run(
+        "one-week-later",
+        alert_thresholds=AlertThresholds(
+            complaint_count=10,
+            violation_count=2,
+            window_days=14,
+        ),
+    )
+
+    assert {item.building_id for item in run.items} == {
+        "BLD-101",
+        "BLD-102",
+        "BLD-103",
+    }
+    assert all("violations" in item.alert_reasons for item in run.items)
+
+
+def test_shorter_alert_window_can_remove_an_alert() -> None:
+    coordinator = ReviewCoordinator(ScenarioRepository(FIXTURE))
+    fourteen_day = coordinator.run(
+        "one-week-later",
+        "Brooklyn Heights",
+        AlertThresholds(complaint_count=3, violation_count=2, window_days=14),
+    )
+    seven_day = coordinator.run(
+        "one-week-later",
+        "Brooklyn Heights",
+        AlertThresholds(complaint_count=3, violation_count=2, window_days=7),
+    )
+
+    assert {item.building_id for item in fourteen_day.items} == {"BLD-106"}
+    assert seven_day.items == []
 
 
 def test_practice_source_record_is_a_readable_page() -> None:
@@ -126,7 +166,8 @@ def test_health_is_explicitly_a_practice_state() -> None:
 
     assert response.status_code == 200
     assert response.json()["status"] == "available"
-    assert response.json()["checks"]["strategy"] == "adls_scheduled"
+    assert response.json()["checks"]["strategy"] == "bundled-snapshot"
+    assert response.json()["data_notice"]
     assert response.json()["checks"]["foundry"] == "practice"
 
 
@@ -174,3 +215,94 @@ def test_foundry_endpoint_preserves_the_protocol_query_string() -> None:
     )
 
     assert _responses_url(endpoint) == endpoint
+
+
+def test_router_cost_uses_provider_tokens_and_fixed_baseline() -> None:
+    telemetry = _response_telemetry(
+        {
+            "id": "resp_1",
+            "model": "gpt-5.4-nano-2026-03-17",
+            "usage": {
+                "input_tokens": 1000,
+                "input_tokens_details": {"cached_tokens": 400},
+                "output_tokens": 200,
+                "output_tokens_details": {"reasoning_tokens": 50},
+            },
+            "output": [],
+            "hpd_assistant": {
+                "tool_calls": [
+                    {
+                        "type": "mcp_call",
+                        "name": "query",
+                        "server_label": "strategy_tools",
+                        "status": "completed",
+                    }
+                ]
+            },
+        },
+        AssistantPreferences(model_mode="router"),
+        AssistantConfigStore.load(),
+    )
+
+    assert telemetry.response_model == "gpt-5.4-nano-2026-03-17"
+    assert telemetry.model_attribution == "provider"
+    assert telemetry.usage.input_tokens == 1000
+    assert telemetry.usage.reasoning_tokens == 50
+    assert telemetry.tool_call_count == 1
+    assert telemetry.tool_calls[0].server_label == "strategy_tools"
+    assert telemetry.cost.status == "estimated"
+    assert telemetry.cost.savings_usd is not None
+    assert telemetry.cost.savings_usd > 0
+
+
+def test_router_alias_never_becomes_model_attribution() -> None:
+    telemetry = _response_telemetry(
+        {
+            "model": "hpd-assistant-router",
+            "usage": {"input_tokens": 100, "output_tokens": 20},
+            "output": [],
+        },
+        AssistantPreferences(model_mode="router"),
+        AssistantConfigStore.load(),
+    )
+
+    assert telemetry.response_model is None
+    assert telemetry.model_attribution == "unavailable"
+    assert telemetry.cost.status == "unavailable"
+
+
+def test_fixed_deployment_alias_uses_the_configured_model_mapping() -> None:
+    telemetry = _response_telemetry(
+        {
+            "model": "gpt-5-4-mini",
+            "usage": {"input_tokens": 100, "output_tokens": 20},
+            "output": [],
+        },
+        AssistantPreferences(model_mode="fixed"),
+        AssistantConfigStore.load(),
+    )
+
+    assert telemetry.response_model == "gpt-5.4-mini"
+    assert telemetry.model_attribution == "configured"
+    assert telemetry.cost.status == "estimated"
+
+
+def test_bounded_plan_options_are_rejected() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/reviews/run",
+            headers={"X-Demo-Session": "bounded-options-12345678901234567"},
+            json={
+                "scenario_id": "winter-start",
+                "alert_thresholds": {
+                    "complaint_count": 21,
+                    "violation_count": 2,
+                    "window_days": 14,
+                },
+                "preferences": {
+                    "objective": "x" * 181,
+                },
+            },
+        )
+
+    assert response.status_code == 422

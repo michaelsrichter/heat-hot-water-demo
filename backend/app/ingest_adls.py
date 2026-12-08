@@ -294,6 +294,9 @@ def build_manifest(
     loaded_at: str,
     borough_metrics: list[dict[str, object]] | None = None,
 ) -> dict[str, object]:
+    mcp_trace_path = (
+        Path(__file__).resolve().parent.parent / "data" / "strategy-mcp-live.json"
+    )
     return {
         "architecture": (
             "NYC Open Data -> Azure ingestion -> ADLS Gen2 -> Strategy Mosaic -> "
@@ -310,7 +313,14 @@ def build_manifest(
         "strategy_refresh": "adls-scheduled",
         "strategy_as_of": end.split("T")[0],
         "strategy_source": "strategy-mosaic-snapshot",
-        "strategy_mcp_status": "not_configured",
+        "strategy_mcp_status": "configured",
+        "strategy_mcp_notice": (
+            "The live MCP connection can access the Microsoft project and the "
+            "Heat and Hot Water Review Model. Live borough metrics are applied by "
+            "the MCP provider; all other values remain governed snapshot data."
+        ),
+        "strategy_mcp_trace": json.loads(mcp_trace_path.read_text(encoding="utf-8")),
+        "strategy_mcp_scope": "none",
         "totals": [
             {"label": "Source rows", "value": sum(source_counts.values())},
             {"label": "Building rows", "value": building_count},
@@ -377,7 +387,7 @@ def build_manifest(
                 "order": 6,
                 "id": "briefing",
                 "title": "Prepare a cited briefing",
-                "owner": "Foundry IQ",
+                "owner": "HPD Assistant",
                 "detail": (
                     "Read the governed facts and approved HPD guidance, "
                     "then draft a review-ready summary."
@@ -438,12 +448,12 @@ def build_strategy_kpis(
     return [
         {
             "id": "unresolved-complaints",
-            "label": "Unresolved heat or hot-water complaints",
+            "label": "Heat or hot-water complaints still open",
             "value": unresolved_complaints,
             "unit": "complaints",
             "definition": (
-                "Distinct complaint IDs whose latest complaint_status is OPEN in "
-                "the Strategy source snapshot."
+                "Separate complaint IDs whose latest saved status is open. This may "
+                "differ from the source's current status today."
             ),
             "why_it_matters": (
                 "Shows the main complaint queue for supervisors to review now."
@@ -452,12 +462,12 @@ def build_strategy_kpis(
         },
         {
             "id": "unresolved-candidate-violations",
-            "label": "Unresolved candidate violations",
+            "label": "Possible violations still open (candidate records)",
             "value": unresolved_candidate_violations,
             "unit": "violations",
             "definition": (
-                "Distinct candidate violation IDs whose violationstatus is Open. "
-                "The heat classification still needs review."
+                "Separate possible violation records whose source status is Open. "
+                "A staff member must confirm that the record is a heat or hot-water violation."
             ),
             "why_it_matters": (
                 "Shows possible enforcement records that may need staff verification."
@@ -480,12 +490,12 @@ def build_strategy_kpis(
         },
         {
             "id": "distinct-complaints",
-            "label": "Distinct heat or hot-water complaints",
+            "label": "Separate heat or hot-water complaints",
             "value": distinct_complaints,
             "unit": "complaints",
             "definition": (
-                "Distinct complaint_id values. Problem rows are not counted as "
-                "separate complaints."
+                "One count for each complaint ID. A complaint with several problem "
+                "rows is still counted only once."
             ),
             "why_it_matters": (
                 "Prevents one complaint with several problem rows from being counted "
@@ -495,12 +505,12 @@ def build_strategy_kpis(
         },
         {
             "id": "candidate-violations",
-            "label": "Candidate violation records",
+            "label": "Possible violation records (candidate)",
             "value": candidate_violations,
             "unit": "candidate violations",
             "definition": (
-                "Distinct violation IDs found by the provisional heat or hot-water "
-                "text screen and linked at building level."
+                "Separate records found by the provisional heat or hot-water word "
+                "match. These are flagged for review; they are not confirmed violations."
             ),
             "why_it_matters": (
                 "Flags building histories for review without claiming that a "
@@ -510,12 +520,12 @@ def build_strategy_kpis(
         },
         {
             "id": "buildings-with-candidate-violations",
-            "label": "Buildings with a candidate violation",
+            "label": "Buildings with a possible violation to review",
             "value": buildings_with_candidates,
             "unit": "buildings",
             "definition": (
-                "Buildings in the complaint summary with at least one candidate "
-                "violation record."
+                "Buildings in the complaint summary with at least one possible "
+                "violation record. A person still needs to verify it."
             ),
             "why_it_matters": (
                 "Narrows the review set while preserving buildings with no matching "
@@ -525,7 +535,7 @@ def build_strategy_kpis(
         },
         {
             "id": "supporting-311-requests",
-            "label": "Supporting 311 requests",
+            "label": "Related 311 requests (extra context)",
             "value": len(request_rows),
             "unit": "requests",
             "definition": (

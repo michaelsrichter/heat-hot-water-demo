@@ -122,13 +122,13 @@ function renderIndex() {
           <p>${escapeHtml(page.lead)}</p>
           <b aria-hidden="true">Read guide →</b>
         </a>
-      `,
+      `.trim(),
     )
-    .join("");
+    .join("\n");
 
   return documentShell(
     "Demo documentation",
-    "Plain-language guides for the architecture, Strategy model, Microsoft Foundry integration, security, costs, and source path.",
+    "Plain-language guides for the architecture, Strategy model, HPD Assistant integration, security, costs, and source path.",
     "/docs/",
     `
       <section class="docs-hero">
@@ -143,14 +143,14 @@ function renderIndex() {
         </div>
         <div class="docs-hero__aside">
           <span>One rule for every page</span>
-          <strong>Strategy owns the number. Foundry explains it.</strong>
+          <strong>Strategy owns the number. HPD Assistant explains it.</strong>
           <p>Staff review remains outside the demo. No model can issue a violation or contact a resident.</p>
         </div>
       </section>
       <section class="docs-index" aria-labelledby="guide-list-title">
         <div class="section-heading">
           <div>
-            <p class="eyebrow">Six focused guides</p>
+            <p class="eyebrow">Seven focused guides</p>
             <h2 id="guide-list-title">Choose a layer</h2>
           </div>
           <p>Each guide is generated from the canonical Markdown under <code>/docs</code>.</p>
@@ -574,7 +574,7 @@ function renderTable(headers, rows) {
         </tbody>
       </table>
     </div>
-  `;
+`;
 }
 
 function renderInline(value) {

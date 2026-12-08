@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from app.ingest_adls import (
     FORBIDDEN_FIELDS,
     SOURCE_SPECS,
@@ -8,8 +10,10 @@ from app.ingest_adls import (
     build_strategy_kpis,
 )
 from app.pipeline import (
+    BundledSnapshotFallbackProvider,
     LocalPipelineManifestProvider,
     StrategyMcpMockManifestProvider,
+    StrategyMcpSavedManifestProvider,
     pipeline_manifest_path,
     strategy_mcp_mock_path,
 )
@@ -120,7 +124,9 @@ def test_manifest_names_the_adls_to_strategy_process() -> None:
     assert manifest["steps"][3]["status"] == "configured"
     assert manifest["steps"][5]["status"] == "configured"
     assert manifest["strategy_source"] == "strategy-mosaic-snapshot"
-    assert manifest["strategy_mcp_status"] == "not_configured"
+    assert manifest["strategy_mcp_status"] == "configured"
+    assert "Live borough metrics are applied by" in manifest["strategy_mcp_notice"]
+    assert manifest["strategy_mcp_trace"]["mode"] == "live"
     assert "ADLS Gen2" in manifest["architecture"]
 
 
@@ -199,6 +205,29 @@ def test_local_process_manifest_matches_api_contract() -> None:
     assert manifest.borough_metrics[0].borough == "Bronx"
 
 
+def test_live_mcp_trace_marks_only_verified_borough_metrics_as_live() -> None:
+    base = LocalPipelineManifestProvider(pipeline_manifest_path())
+    live_path = Path(__file__).resolve().parents[1] / "data" / "strategy-mcp-live.json"
+    manifest = StrategyMcpSavedManifestProvider(base, live_path).load()
+
+    assert manifest.strategy_source == "strategy-mosaic-mcp"
+    assert manifest.strategy_mcp_status == "configured"
+    assert manifest.strategy_mcp_scope == "borough-metrics"
+    assert manifest.strategy_mcp_trace is not None
+    assert manifest.strategy_mcp_trace.mode == "live"
+    assert [step.tool for step in manifest.strategy_mcp_trace.trace] == [
+        "get_projects",
+        "get_models",
+        "get_semantics",
+        "query",
+        "query",
+    ]
+    by_id = {kpi.id: kpi for kpi in manifest.kpis}
+    assert by_id["distinct-complaints"].source == "strategy-mosaic-mcp"
+    assert by_id["candidate-violations"].source == "strategy-mosaic-mcp"
+    assert by_id["unresolved-complaints"].source == "strategy-mosaic-snapshot"
+
+
 def test_mock_strategy_mcp_provider_preserves_governed_values_and_labels_mode() -> None:
     base = LocalPipelineManifestProvider(pipeline_manifest_path())
     manifest = StrategyMcpMockManifestProvider(base, strategy_mcp_mock_path()).load()
@@ -215,4 +244,20 @@ def test_mock_strategy_mcp_provider_preserves_governed_values_and_labels_mode() 
     ]
     assert manifest.kpis == base.load().kpis
     assert manifest.totals[0].value == 66517
+
+
+def test_unreachable_adls_uses_a_labeled_bundled_snapshot() -> None:
+    class UnreachableAdls:
+        def load(self):
+            raise RuntimeError("ADLS is not reachable from this network.")
+
+    provider = BundledSnapshotFallbackProvider(
+        UnreachableAdls(),
+        LocalPipelineManifestProvider(pipeline_manifest_path()),
+    )
+
+    manifest = provider.load()
+
+    assert manifest.manifest_source == "bundled-snapshot"
+    assert "latest bundled governed Strategy export" in manifest.manifest_notice
 

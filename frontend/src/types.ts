@@ -6,6 +6,23 @@ export type ScenarioSummary = {
   simulated_review_date: string;
   eligible_count: number;
   building_count: number;
+  window_counts: BuildingWindowCount[];
+  buildings: BuildingAlertSignal[];
+};
+
+export type BuildingWindowCount = {
+  window_days: 7 | 14 | 30;
+  complaints: number;
+  candidate_violations: number;
+};
+
+export type BuildingAlertSignal = {
+  building_id: string;
+  label: string;
+  borough: string;
+  service_area: string;
+  owner_team: string;
+  window_counts: BuildingWindowCount[];
 };
 
 export type Overview = {
@@ -18,6 +35,21 @@ export type Overview = {
   data_pipeline: DataPipeline;
   strategy_connection: "not_configured" | "snapshot" | "adls_scheduled";
   foundry_connection: "not_configured" | "configured";
+  assistant: AssistantConfiguration;
+};
+
+export type AssistantConfiguration = {
+  display_name: string;
+  default_model_mode: "fixed" | "router";
+  model_modes: Array<{
+    id: "fixed" | "router";
+    display_name: string;
+    description: string;
+    requested_model: string;
+    status: "practice" | "configured" | "not_configured";
+    baseline: boolean;
+  }>;
+  pricing_source: string;
 };
 
 export type PipelineStep = {
@@ -52,8 +84,12 @@ export type DataPipeline = {
     | "strategy-mosaic-snapshot"
     | "strategy-mosaic-mcp"
     | "strategy-mosaic-mcp-mock";
+  manifest_source: "adls-live" | "bundled-snapshot";
+  manifest_notice: string | null;
   strategy_mcp_status: "configured" | "not_configured" | "mock";
+  strategy_mcp_notice?: string | null;
   strategy_mcp_trace: StrategyMcpTrace | null;
+  strategy_mcp_scope?: "none" | "borough-metrics";
   totals: Array<{ label: string; value: number }>;
   kpis: PipelineKpi[];
   borough_metrics: BoroughMetric[];
@@ -66,6 +102,10 @@ export type StrategyMcpTrace = {
   project: string;
   model: string;
   notice: string;
+  queried_at?: string | null;
+  source_snapshot_end?: string | null;
+  response_id?: string | null;
+  response_model?: string | null;
   trace: Array<{
     tool: string;
     purpose: string;
@@ -90,6 +130,7 @@ export type PipelineKpi = {
   definition: string;
   why_it_matters: string;
   strategy_object: string;
+  source?: "strategy-mosaic-mcp" | "strategy-mosaic-snapshot";
 };
 
 export type Citation = {
@@ -108,6 +149,10 @@ export type ReviewItem = {
   state: "new" | "carried_forward" | "needs_verification";
   trigger: string;
   rule_version: string;
+  alert_reasons: Array<"complaints" | "violations">;
+  alert_window_days: 7 | 14 | 30;
+  complaint_count: number;
+  candidate_violation_count: number;
   observed_facts: string[];
   unknowns: string[];
   suggested_follow_up: string;
@@ -126,6 +171,9 @@ export type ReviewRun = {
   steps: string[];
   eligible_count: number;
   strategy_count: number;
+  alerted_building_count: number;
+  alert_thresholds: AlertThresholds;
+  preferences: AssistantPreferences;
   items: ReviewItem[];
   briefing: Briefing | null;
 };
@@ -135,4 +183,51 @@ export type Briefing = {
   provider: string;
   text: string;
   citations: Citation[];
+  telemetry: AssistantTelemetry;
+};
+
+export type AlertThresholds = {
+  complaint_count: number;
+  violation_count: number;
+  window_days: 7 | 14 | 30;
+};
+
+export type AssistantPreferences = {
+  audience: "supervisor" | "borough_lead" | "operations_manager";
+  urgency: "routine" | "priority" | "urgent";
+  detail_level: "concise" | "standard" | "detailed";
+  planning_horizon_days: 7 | 14 | 30;
+  model_mode: "fixed" | "router";
+  objective: string | null;
+};
+
+export type AssistantTelemetry = {
+  model_mode: "fixed" | "router";
+  requested_model: string;
+  response_model: string | null;
+  model_attribution: "provider" | "configured" | "unavailable" | "practice";
+  response_id: string | null;
+  usage: {
+    source: "provider" | "practice" | "unavailable";
+    input_tokens: number | null;
+    cached_input_tokens: number | null;
+    output_tokens: number | null;
+    reasoning_tokens: number | null;
+    total_tokens: number | null;
+  };
+  tool_call_count: number;
+  tool_calls: Array<{
+    name: string;
+    kind: "mcp" | "function" | "other";
+    server_label: string | null;
+    status: "completed" | "failed" | "in_progress" | "unknown";
+  }>;
+  cost: {
+    status: "estimated" | "unavailable" | "practice";
+    estimated_cost_usd: number | null;
+    fixed_baseline_usd: number | null;
+    savings_usd: number | null;
+    savings_percent: number | null;
+    note: string;
+  };
 };

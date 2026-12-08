@@ -61,6 +61,22 @@ quality:
   source_evidence: current/manifest.json
   mcp_target: Strategy Mosaic MCP Server
   mcp_access: read-only, certified model, use-governed-metrics
+  mcp_visualization_contract:
+    available_now:
+      - borough totals for distinct complaints and candidate violations
+      - unresolved complaint and candidate-violation queues
+      - KPI totals for complaints, candidate violations, and supporting 311 requests
+    unavailable_now:
+      - governed complaint or violation counts grouped by event date
+    expected_time_series_shape:
+      status: planned_not_live
+      fields:
+        - period_start
+        - metric_name
+        - value
+        - borough
+        - source_snapshot_date
+        - provenance
 rule:
   description: >-
     No policy eligibility threshold is approved. Candidate records remain

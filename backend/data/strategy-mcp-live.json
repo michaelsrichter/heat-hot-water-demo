@@ -1,0 +1,54 @@
+{
+  "mode": "live",
+  "project": "microsoft",
+  "model": "Heat and Hot Water Review Model",
+  "notice": "Live MCP result captured on 7 December 2026. The page caches this operator-run query instead of calling Strategy MCP for every visitor. The model source snapshot ends 24 November 2026. Live MCP currently covers borough complaint and candidate-violation totals; open-work counts remain governed snapshot metrics.",
+  "queried_at": "2026-12-07T16:20:19Z",
+  "source_snapshot_end": "2026-11-24T00:00:00",
+  "response_id": "resp_08fac7183f2cffc0006b16dbde5e20819095df620000312559",
+  "response_model": "gpt-5.4-nano-2026-03-17",
+  "trace": [
+    {
+      "tool": "get_projects",
+      "purpose": "Verify which Strategy projects the signed-in operator can access.",
+      "request": {},
+      "response_preview": "Available Projects (2): microsoft; Strategy Showcase"
+    },
+    {
+      "tool": "get_models",
+      "purpose": "Verify the model exposed in the microsoft project.",
+      "request": {
+        "project": "microsoft",
+        "only_mosaic_models": false
+      },
+      "response_preview": "Heat and Hot Water Review Model | Type: Mosaic Model"
+    },
+    {
+      "tool": "get_semantics",
+      "purpose": "Read the exact governed dimensions and metrics before querying.",
+      "request": {
+        "project": "microsoft",
+        "model": "Heat and Hot Water Review Model"
+      },
+      "response_preview": "Governed metrics: distinct complaints (1); candidate violation count (1). Borough and source snapshot end are available attributes."
+    },
+    {
+      "tool": "query",
+      "purpose": "Read complaint and candidate-violation totals for each borough.",
+      "request": {
+        "project": "microsoft",
+        "query": "SELECT \"borough (4)__id\" AS \"Borough\", SUM(\"distinct complaints (1)\") AS \"Distinct Complaints\", SUM(\"candidate violation count (1)\") AS \"Candidate Violation Count\" FROM \"microsoft\".\"Heat and Hot Water Review Model\" GROUP BY \"borough (4)__id\" ORDER BY \"Borough\" LIMIT 10"
+      },
+      "response_preview": "5 rows: BRONX 10,291 / 1,875; BROOKLYN 8,860 / 1,086; MANHATTAN 7,650 / 1,080; QUEENS 4,139 / 375; STATEN ISLAND 249 / 42"
+    },
+    {
+      "tool": "query",
+      "purpose": "Read the latest source snapshot timestamp from the model.",
+      "request": {
+        "project": "microsoft",
+        "query": "SELECT MAX(\"source snapshot end (1)\") AS \"Source Snapshot End\" FROM \"microsoft\".\"Heat and Hot Water Review Model\""
+      },
+      "response_preview": "Source Snapshot End: 2026-11-24 00:00:00.000"
+    }
+  ]
+}

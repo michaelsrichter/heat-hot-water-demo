@@ -19,7 +19,7 @@
   "readOnly": true,
   "requiredTools": [
     "get_projects",
-    "get_mosaic_models",
+    "get_models",
     "get_semantics",
     "query"
   ],
@@ -29,6 +29,29 @@
     "Distinct Complaints",
     "Candidate Violation Count"
   ],
-  "currentMode": "governed-adls-snapshot",
-  "note": "The client secret is stored only in the Foundry connection. Complete OAuth consent after the Strategy callback URL is allowed."
+  "currentMode": "live-mcp-snapshot",
+  "operatorAgent": "hpd-strategy-mcp-reader:2",
+  "lastVerified": "2026-12-07T16:20:19Z",
+  "verifiedProjectList": [
+    "microsoft",
+    "Strategy Showcase"
+  ],
+  "verifiedModels": [
+    "Heat and Hot Water Review Model",
+    "Retail Orders Sales Performance Model (global)"
+  ],
+  "targetModelCertified": true,
+  "targetModelAccessibleToMcpUser": true,
+  "liveQuery": {
+    "project": "microsoft",
+    "model": "Heat and Hot Water Review Model",
+    "sourceSnapshotEnd": "2026-11-24T00:00:00",
+    "responseId": "resp_08fac7183f2cffc0006b16dbde5e20819095df620000312559",
+    "responseModel": "gpt-5.4-nano-2026-03-17",
+    "queriedMetrics": [
+      "distinct complaints (1)",
+      "candidate violation count (1)"
+    ]
+  },
+  "note": "The signed-in operator now sees the microsoft project and Heat and Hot Water Review Model through Strategy MCP. The public demo caches a verified operator-run query because anonymous visitors cannot complete per-user Strategy OAuth. Open-work counts remain saved snapshot metrics because the current model does not expose governed Open Complaints or Open Candidate Violations measures."
 }

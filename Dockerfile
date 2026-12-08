@@ -17,6 +17,7 @@ WORKDIR /app
 COPY backend/pyproject.toml ./backend/pyproject.toml
 COPY backend/app ./backend/app
 COPY backend/data ./backend/data
+COPY config/models.json ./config/models.json
 RUN pip install --no-cache-dir ./backend
 COPY --from=frontend-build /src/frontend/dist ./backend/app/static
 ENV PYTHONPATH=/app/backend

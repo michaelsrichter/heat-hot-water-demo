@@ -5,13 +5,13 @@ info:
 paths:
   /api/overview:
     get:
-      summary: Read the available Practice scenarios
+      summary: Read the available Practice scenarios, visual data, and model modes
       responses:
         "200":
           description: Practice overview
   /api/reviews/run:
     post:
-      summary: Run one bounded Practice scenario
+      summary: Queue a person-reviewed HPD Assistant plan from bounded alert settings
       requestBody:
         required: true
         content:
@@ -23,6 +23,45 @@ paths:
                 scenario_id:
                   type: string
                   pattern: "^[a-z0-9-]+$"
+                service_area:
+                  type: [string, "null"]
+                  maxLength: 64
+                alert_thresholds:
+                  type: object
+                  properties:
+                    complaint_count:
+                      type: integer
+                      minimum: 1
+                      maximum: 20
+                    violation_count:
+                      type: integer
+                      minimum: 1
+                      maximum: 10
+                    window_days:
+                      type: integer
+                      enum: [7, 14, 30]
+                preferences:
+                  type: object
+                  properties:
+                    audience:
+                      type: string
+                      enum: [supervisor, borough_lead, operations_manager]
+                    urgency:
+                      type: string
+                      enum: [routine, priority, urgent]
+                    detail_level:
+                      type: string
+                      enum: [concise, standard, detailed]
+                    planning_horizon_days:
+                      type: integer
+                      enum: [7, 14, 30]
+                    model_mode:
+                      type: string
+                      enum: [fixed, router]
+                    objective:
+                      type: [string, "null"]
+                      maxLength: 180
+                      pattern: "^[A-Za-z0-9 ,.'()/&-]{3,180}$"
       responses:
         "200":
           description: Review worklist
@@ -30,6 +69,8 @@ paths:
           description: Missing browser session
         "404":
           description: Unknown scenario
+        "422":
+          description: A threshold or bounded presentation option is invalid
         "429":
           description: Review limit reached
   /health:

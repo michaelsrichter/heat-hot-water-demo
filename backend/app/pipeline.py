@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Protocol
@@ -8,6 +9,8 @@ from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobClient
 
 from .models import DataPipeline, StrategyMcpTrace
+
+logger = logging.getLogger(__name__)
 
 
 class PipelineManifestProvider(Protocol):
@@ -21,7 +24,15 @@ class LocalPipelineManifestProvider:
 
     def load(self) -> DataPipeline:
         payload = json.loads(self._path.read_text(encoding="utf-8"))
-        return DataPipeline.model_validate(payload)
+        return DataPipeline.model_validate(payload).model_copy(
+            update={
+                "manifest_source": "bundled-snapshot",
+                "manifest_notice": (
+                    "Using the latest bundled governed Strategy export because this "
+                    "process is not connected to live ADLS."
+                ),
+            }
+        )
 
 
 class AdlsPipelineManifestProvider:
@@ -64,12 +75,73 @@ class StrategyMcpMockManifestProvider:
         )
 
 
+class StrategyMcpSavedManifestProvider:
+    def __init__(self, provider: PipelineManifestProvider, trace_path: Path) -> None:
+        self._provider = provider
+        self._trace_path = trace_path
+
+    def load(self) -> DataPipeline:
+        pipeline = self._provider.load()
+        trace = StrategyMcpTrace.model_validate(
+            json.loads(self._trace_path.read_text(encoding="utf-8"))
+        )
+        live_kpis = [
+            kpi.model_copy(update={"source": "strategy-mosaic-mcp"})
+            if kpi.id in {"distinct-complaints", "candidate-violations"}
+            else kpi
+            for kpi in pipeline.kpis
+        ]
+        return pipeline.model_copy(
+            update={
+                "strategy_source": "strategy-mosaic-mcp",
+                "strategy_mcp_status": "configured",
+                "strategy_mcp_trace": trace,
+                "strategy_mcp_scope": "borough-metrics",
+                "kpis": live_kpis,
+            }
+        )
+
+
+class BundledSnapshotFallbackProvider:
+    def __init__(
+        self,
+        provider: PipelineManifestProvider,
+        fallback: PipelineManifestProvider,
+    ) -> None:
+        self._provider = provider
+        self._fallback = fallback
+
+    def load(self) -> DataPipeline:
+        try:
+            return self._provider.load().model_copy(
+                update={"manifest_source": "adls-live", "manifest_notice": None}
+            )
+        except RuntimeError:
+            logger.warning(
+                "Live ADLS manifest unavailable; serving the labeled bundled snapshot.",
+                exc_info=True,
+            )
+            return self._fallback.load().model_copy(
+                update={
+                    "manifest_source": "bundled-snapshot",
+                    "manifest_notice": (
+                        "The app cannot reach the live ADLS manifest. It is showing "
+                        "the latest bundled governed Strategy export instead."
+                    ),
+                }
+            )
+
+
 def pipeline_manifest_path() -> Path:
     return Path(__file__).resolve().parent.parent / "data" / "pipeline-status.json"
 
 
 def strategy_mcp_mock_path() -> Path:
     return Path(__file__).resolve().parent.parent / "data" / "strategy-mcp-mock.json"
+
+
+def strategy_mcp_live_path() -> Path:
+    return Path(__file__).resolve().parent.parent / "data" / "strategy-mcp-live.json"
 
 
 def create_pipeline_manifest_provider() -> PipelineManifestProvider:
@@ -79,11 +151,17 @@ def create_pipeline_manifest_provider() -> PipelineManifestProvider:
             pipeline_manifest_path()
         )
     else:
-        provider = AdlsPipelineManifestProvider(
-            account_url=account_url,
-            container=os.environ["ADLS_CONTAINER"],
-            path=os.getenv("ADLS_MANIFEST_PATH", "current/manifest.json"),
+        provider = BundledSnapshotFallbackProvider(
+            AdlsPipelineManifestProvider(
+                account_url=account_url,
+                container=os.environ["ADLS_CONTAINER"],
+                path=os.getenv("ADLS_MANIFEST_PATH", "current/manifest.json"),
+            ),
+            LocalPipelineManifestProvider(pipeline_manifest_path()),
         )
-    if os.getenv("STRATEGY_MCP_MODE", "snapshot") == "mock":
+    mode = os.getenv("STRATEGY_MCP_MODE", "snapshot")
+    if mode == "mock":
         return StrategyMcpMockManifestProvider(provider, strategy_mcp_mock_path())
+    if mode == "live":
+        return StrategyMcpSavedManifestProvider(provider, strategy_mcp_live_path())
     return provider

@@ -1,31 +1,42 @@
-# Foundry integration code tour
+# HPD Assistant integration code tour
 
 The live demo uses two separate jobs.
 
-Strategy Mosaic defines the numbers. Microsoft Foundry explains the supplied
-facts and official guidance. A staff member still checks every suggested action.
+Strategy Mosaic defines the numbers. HPD Assistant explains the supplied facts
+and official guidance. Its technical runtime is Microsoft Foundry. A staff member
+still checks every suggested action.
 
 ## Current path
 
-The public review currently uses the hosted Foundry agent with a governed ADLS
-snapshot. It does not depend on a live Strategy Model Context Protocol (MCP)
-call.
+The public review uses the hosted HPD Assistant with a governed pipeline. That
+pipeline includes borough totals from a verified live Strategy Model Context
+Protocol (MCP) query. The browser does not call MCP again for each visitor.
 
-1. The browser sends one saved scenario and one service area.
-2. The review coordinator creates synthetic building review items.
+1. The browser sends a saved scenario, alert thresholds, one service area, and
+   bounded presentation choices.
+2. The review coordinator finds synthetic buildings that cross either threshold.
 3. The API reads the governed pipeline manifest.
-4. The API sends the manifest, review items, and citations to Foundry.
-5. The hosted agent returns a short cited briefing.
-6. The browser shows the briefing only after the backend receives it.
+4. The API sends the manifest, alert items, and citations to HPD Assistant.
+5. The hosted agent calls the fixed model or the Foundry Model Router.
+6. The browser shows the plan, model attribution, tokens, tools, and estimated
+   cost only after the backend receives them.
 
-The Strategy MCP connection, OAuth consent, and Foundry toolbox exist. The
-signed-in Strategy user cannot yet see the Heat and Hot Water Review Model.
-Until that model is exposed, the public page remains on the governed snapshot.
+The Strategy MCP connection, OAuth consent, and Foundry toolbox exist. A
+signed-in operator uses the read-only `hpd-strategy-mcp-reader:2` prompt agent.
+On 7 December 2026, MCP returned the `microsoft` project, the Heat and Hot Water
+Review Model, its governed semantics, and five live borough rows.
 
-## 1. The browser starts a bounded review
+The anonymous public app cannot complete per-user Strategy OAuth. The app caches
+the operator-run MCP result and shows its query time and source snapshot time.
+The current live scope is Distinct Complaints and Candidate Violation Count by
+borough. Open-work counts and 311 context remain saved governed metrics.
 
-The frontend never accepts an arbitrary model prompt. It sends a saved
-scenario ID, an optional service area, and a random browser session ID.
+## 1. The browser starts a bounded alert review
+
+The frontend never accepts an arbitrary model prompt. It sends a saved scenario
+ID, bounded complaint and violation counts, a 7-, 14-, or 30-day window, one
+service area, one of a few presentation choices, and an optional 180-character
+focus. The focus is untrusted presentation guidance.
 
 {{snippet:frontend-request}}
 
@@ -39,7 +50,7 @@ loads the same pipeline manifest that powers the Strategy KPI cards.
 This is the point where the governed values and the synthetic building records
 meet. The public endpoint does not read raw ADLS files.
 
-## 3. The backend selects live Foundry or Practice
+## 3. The backend selects live HPD Assistant or Practice
 
 The briefing provider is deterministic during local testing or CI. In the
 deployed environment, a configured `FOUNDRY_AGENT_ENDPOINT` selects the live
@@ -47,20 +58,22 @@ hosted agent.
 
 {{snippet:provider-selection}}
 
-Practice output is labeled. A missing Foundry endpoint does not pretend to be a
-live model call.
+Practice output is labeled. A missing endpoint does not pretend to be a live
+model call.
 
 ## 4. The API sends governed evidence, not raw source rows
 
-The live provider sends the pipeline contract and review result to the hosted
-agent's Responses endpoint. The caller's authorization token comes from Azure
-managed or developer credentials.
+The live provider sends the pipeline contract, triggered review items, threshold
+settings, and bounded presentation choices to the hosted agent's Responses
+endpoint. It also sends a fixed-or-router mode. The caller's authorization token
+comes from Azure managed or developer credentials.
 
 {{snippet:live-provider}}
 
 The request includes:
 
 - Strategy KPI values and approved object names;
+- live MCP provenance and source snapshot time when present;
 - the rule version and source dates;
 - synthetic building review items;
 - owner teams and service areas; and
@@ -82,30 +95,42 @@ configuration.
 The instructions prevent the model from recalculating Strategy metrics or
 choosing an enforcement action. The model deployment remains config-driven.
 
-## 6. The API returns one response shape
+## 6. The API returns one response shape with honest request facts
 
-The Foundry agent returns a Responses payload. The backend extracts the first
-assistant text block and combines it with citations from the review items.
+The hosted agent returns a Responses payload. The backend extracts the first
+assistant text block, the actual response model, provider usage, and safe
+MCP/tool call metadata. It combines these with citations from the review items.
 
 {{snippet:response-parser}}
 
-The public UI renders the provider name, output mode, briefing, and citations.
-This lets a visitor distinguish Practice from a live Microsoft Foundry response.
+The public UI renders the plan and citations. Technical details show requested
+model, actual inner model, token categories, MCP tool calls, and an estimated
+cost. If the provider does not return a value, the UI says "Unavailable."
 
-## What changes when Strategy MCP is live
+The assistant response can contain a small, safe Markdown subset. The frontend
+converts headings, bold text, links, quotes, code, and lists into semantic HTML
+elements. It does not insert provider HTML. Known request-field names become
+plain phrases, such as "complaint count." Known terms receive accessible
+definition tooltips.
 
-The planned branch is small:
+The router cost uses the actual response model's configured Standard Global
+rate. It compares the same provider-reported tokens with the fixed GPT-5.4 mini
+baseline. Reasoning tokens are part of output tokens and are not charged twice.
 
-1. A Strategy content owner publishes the Heat and Hot Water Review Model to the
-   MCP-enabled project.
-2. Foundry's `strategy-tools` toolbox is attached to the hosted agent.
-3. The agent calls `get_projects`, `get_models` or `get_mosaic_models`,
-   `get_semantics`, and `query`.
-4. The agent uses the live Mosaic result before any snapshot value.
-5. The output names the live MCP query as the source of current counts.
+## How Strategy MCP is refreshed
 
-The existing request and response shapes do not need to change. Update the
-code-tour screenshots and this page when the real MCP model is available.
+The operator refresh is intentionally separate from public requests:
+
+1. The signed-in `hpd-strategy-mcp-reader` agent calls `get_projects`,
+   `get_models`, `get_semantics`, and `query`.
+2. The operator verifies the model name, exact SQL, five-row result, source
+   snapshot timestamp, response ID, model, and token usage.
+3. The live borough rows are written to the governed pipeline manifest trace.
+4. The app labels them as live MCP-queried values and retains a cached copy for
+   anonymous visitors.
+5. Snapshot-only open-work and 311 values keep their own labels.
+
+This keeps OAuth credentials out of the browser and public API.
 
 ## 7. The rest of the data path
 
@@ -123,16 +148,17 @@ operator outside this public repository.
 the Borough-to-Building hierarchy, distinct-count measures, and the rule version.
 
 `backend/app/pipeline.py` reads the manifest. The frontend renders all seven
-steps: sources, preparation, storage, Strategy meaning, dashboard, Foundry
-briefing, and staff review.
+steps: sources, preparation, storage, Strategy meaning, dashboard, HPD Assistant
+plan, and staff review.
 
 ## Tests
 
 `backend/tests/test_adls_ingest.py` checks the privacy allowlist, distinct
 complaint count, building grain, rule state, and seven-step manifest.
 
-`backend/tests/test_review.py` checks the bounded review request, citation
-shape, rate limit, and briefing response.
+`backend/tests/test_review.py` checks both threshold directions, 7/14/30-day
+windows, bounded presentation options, citations, rate limits, router model
+attribution, provider usage, and fixed-baseline savings.
 
-`frontend/src/App.test.tsx` checks the seven-step path and the visible
-Practice or live briefing behavior.
+`frontend/src/App.test.tsx` checks the alert form, model-mode request, four chart
+views, and the visible Practice or live plan behavior.

@@ -161,6 +161,7 @@ resource aiProject 'Microsoft.CognitiveServices/accounts/projects@2025-04-01-pre
   }
   dependsOn: [
     aiModel
+    aiModelRouter
   ]
 }
 
@@ -179,6 +180,41 @@ resource aiModel 'Microsoft.CognitiveServices/accounts/deployments@2025-04-01-pr
     }
     raiPolicyName: 'Microsoft.DefaultV2'
   }
+}
+
+resource aiModelRouter 'Microsoft.CognitiveServices/accounts/deployments@2025-10-01-preview' = {
+  name: 'hpd-assistant-router'
+  parent: aiAccount
+  sku: {
+    name: 'GlobalStandard'
+    capacity: 10
+  }
+  properties: {
+    model: {
+      format: 'OpenAI'
+      name: 'model-router'
+      version: '2025-11-18'
+    }
+    routing: {
+      mode: 'cost'
+      models: [
+        {
+          format: 'OpenAI'
+          name: 'gpt-5.4-mini'
+          version: '2026-03-17'
+        }
+        {
+          format: 'OpenAI'
+          name: 'gpt-5.4-nano'
+          version: '2026-03-17'
+        }
+      ]
+    }
+    raiPolicyName: 'Microsoft.DefaultV2'
+  }
+  dependsOn: [
+    aiModel
+  ]
 }
 
 resource appIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
@@ -204,7 +240,7 @@ resource dataStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
     minimumTlsVersion: 'TLS1_2'
     allowBlobPublicAccess: false
     allowSharedKeyAccess: false
-    publicNetworkAccess: 'Enabled'
+    publicNetworkAccess: 'Disabled'
     networkAcls: {
       defaultAction: 'Allow'
       bypass: 'AzureServices'
@@ -381,12 +417,16 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
               value: '0'
             }
             {
+              name: 'HPD_ASSISTANT_ROUTER_AVAILABLE'
+              value: '1'
+            }
+            {
               name: 'AZURE_CLIENT_ID'
               value: appIdentity.properties.clientId
             }
             {
               name: 'STRATEGY_MCP_MODE'
-              value: 'mock'
+              value: 'live'
             }
           ]
         }
@@ -400,6 +440,7 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
   }
   dependsOn: [
     appAcrPull
+    aiModelRouter
   ]
 }
 

@@ -22,12 +22,13 @@ source files:
 
 | Page | Purpose |
 |---|---|
+| [Simple demo script](/docs/demo-script.html) | seven-minute, non-technical talk track and click order |
 | [Azure architecture](/docs/architecture.html) | data path, Azure services, and Strategy boundary |
-| [Foundry integration](/docs/foundry-integration.html) | hosted agent and planned Strategy MCP path |
+| [HPD Assistant integration](/docs/foundry-integration.html) | hosted plan and verified live Strategy MCP refresh path |
 | [Strategy interface views](/docs/strategy-screenshots.html) | model, dashboard, and refresh rebuilds |
 | [Security and networking](/docs/security-networking.html) | identity, data, secrets, and known network gaps |
 | [Azure and AI costs](/docs/azure-ai-costs.html) | current cost drivers and scale measures |
-| [Code tour](/docs/code-tour.html) | source-extracted request and Foundry response path |
+| [Code tour](/docs/code-tour.html) | source-extracted request and HPD Assistant response path |
 
 ## Map
 
@@ -43,7 +44,7 @@ source files:
 | [health/](health/README.md) | dependency status, probe semantics, caching, readiness |
 | [code-tour.md](code-tour.md) | request paths, trust boundaries, current source excerpts, and tests |
 | [build-journal.md](build-journal.md) | decisions, dead ends, known gaps (optional) |
-| [demo-script.md](demo-script.md) | presenter-ready business walkthrough from Strategy to Foundry and owner plans |
+| [demo-script.md](demo-script.md) | simple presenter walkthrough for a non-technical audience |
 
 ## Standards compliance at a glance
 
@@ -53,24 +54,24 @@ defaults (see `docs/adr/`) and update the status as the real app diverges.
 
 | Standard | Status | Notes |
 |---|---|---|
-| Hosted in Azure | ✅ | The Foundry agent and public Container App are deployed in the demo resource group |
+| Hosted in Azure | ✅ | HPD Assistant and the public Container App are deployed in the demo resource group |
 | Bicep IaC | ✅ | [`infra/`](../infra/) — resource group, tags, budget, App Insights |
 | Telemetry and dashboards in Azure Monitor | ⚠️ | Starter workbook in [`infra/dashboards/`](../infra/dashboards/demo-overview.workbook.json); add OpenTelemetry and diagnostic settings as the stack is built, per [`eps-demo-observability`](../.github/skills/eps-demo-observability/SKILL.md) |
 | Foundry Evaluations (opt-in) | — | Not built by default. Add only when asked, per [`eps-demo-evaluations`](../.github/skills/eps-demo-evaluations/SKILL.md) |
 | Managed Identity, no keys | ✅ | Azure ingestion uses Managed Identity, anonymous Blob access is disabled, and shared-key storage authentication is disabled |
-| Config-driven models | ✅ | `config/models.json` defines the Foundry briefing role; agent code reads the deployment from the environment |
-| Content filters on | ✅ | The Foundry model deployment uses the platform `Microsoft.DefaultV2` policy |
+| Config-driven models | ✅ | `config/models.json` defines fixed and router model modes; agent code reads deployment names from the environment |
+| Content filters on | ✅ | The Microsoft Foundry deployments use the platform `Microsoft.DefaultV2` policy |
 | Alias + GUID, no PII | — | N/A until the app has state |
 | "Demo only" indicator | ✅ | Visible above the fold and in the footer |
 | `/docs` single source of truth | ✅ | This folder |
-| Private Link | ⚠️ | The public app uses public Azure endpoints; all data access still requires Microsoft Entra authorization |
+| Private Link | ⚠️ | Storage is network-isolated while the public app has no private data path. The app uses a clearly labeled bundled snapshot until Private Link is added |
 | Rate limiting | ⚠️ | Local in-memory Practice limit exists; shared production storage is required |
 | CI coverage gates (BE ≥ 70% / FE ≥ 60%) | ✅ | Backend and frontend thresholds are enforced in the test configuration |
 | Budget alerts in Bicep | ✅ | `Microsoft.Consumption/budgets` in `infra/resources.bicep` |
 | Long-lived production readiness | ⚠️ | Apply [`eps-demo-production-readiness`](../.github/skills/eps-demo-production-readiness/SKILL.md) when a generated demo is shared or long-lived |
 | Plain-language public UI and docs | ✅ | Public labels and docs use short, direct language |
-| Strategy-first governed data path | ✅ | ADLS refresh, Strategy relationships, KPI semantics, and the public process are configured |
-| Cited Foundry briefing | ✅ | Hosted agent version 4 is active and the public app returns live cited owner plans |
+| Strategy-first governed data path | ⚠️ | ADLS refresh, Strategy relationships, and KPI semantics are configured; the public app uses a labeled bundled export because its network cannot reach the storage account |
+| Cited HPD Assistant plan | ✅ | The hosted agent returns live cited owner plans when deployed and configured |
 
 ## Architecture Decision Records
 

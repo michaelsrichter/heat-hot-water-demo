@@ -19,3 +19,28 @@ not an approved spending commitment. Budget alerts do not stop paid workloads.
 
 Power BI/Fabric capacity is not required by this architecture.
 
+## AI cost per HPD Assistant request
+
+Practice mode makes no model call and costs nothing for inference. Live mode
+shows provider-reported input, cached-input, and output tokens for each plan.
+Reasoning tokens are part of output tokens. The app does not charge them twice.
+
+The fixed mode uses the configured `gpt-5-4-mini` deployment. The router mode
+uses the configured cost-mode `model-router` deployment. The router can select
+GPT-5.4 nano or GPT-5.4 mini for this workload.
+
+The app estimates a request with the public Standard Global rates in
+`config/models.json`:
+
+| Model | Input per 1M | Cached input per 1M | Output per 1M |
+| --- | ---: | ---: | ---: |
+| GPT-5.4 mini | $0.75 | $0.075 | $4.50 |
+| GPT-5.4 nano | $0.20 | $0.020 | $1.25 |
+
+The savings comparison reprices the same provider-reported token counts at the
+fixed GPT-5.4 mini baseline. It is an estimate, not an invoice. If the provider does
+not identify the inner model or does not return usage, the app labels cost
+"Unavailable" instead of inventing a number.
+
+Price source: [GPT-5.4 mini and nano pricing](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-openai%E2%80%99s-gpt-5-4-mini-and-gpt-5-4-nano-for-low-latency-ai/4500569).
+

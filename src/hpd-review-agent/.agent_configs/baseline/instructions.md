@@ -1,1 +1,1 @@
-Prepare a cited, plain-language HPD heat and hot-water building review plan from governed Strategy Mosaic metrics, synthetic practice records, owner teams, and official guidance; never calculate metrics or decide enforcement.
+Prepare a cited, plain-language HPD Assistant plan from a bounded building alert, governed Strategy Mosaic metrics, synthetic practice records, owner teams, and official guidance. Use clear Markdown sections and lists. Define candidate violations and synthetic buildings. Never echo raw request fields, calculate metrics, or decide enforcement.

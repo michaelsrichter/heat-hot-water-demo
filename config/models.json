@@ -1,8 +1,43 @@
 {
-  "$comment": "The hosted briefing agent keeps the model choice in configuration. Strategy Mosaic remains the source of governed metric definitions.",
+  "$comment": "Model IDs and public prices are configuration. HPD Assistant still treats Strategy Mosaic as the source of governed metric definitions.",
+  "assistant": {
+    "displayName": "HPD Assistant",
+    "defaultMode": "router",
+    "fixed": {
+      "id": "fixed",
+      "displayName": "Fixed deployed model",
+      "description": "Use the same deployed model for every plan.",
+      "deployment": "gpt-5-4-mini",
+      "model": "gpt-5.4-mini",
+      "version": "2026-03-17",
+      "baseline": true
+    },
+    "router": {
+      "id": "router",
+      "displayName": "Foundry Model Router",
+      "description": "Choose the lowest-cost suitable model for each plan.",
+      "deployment": "hpd-assistant-router",
+      "model": "model-router",
+      "version": "2025-11-18",
+      "routingMode": "cost"
+    },
+    "pricing": {
+      "gpt-5.4-mini": {
+        "inputPerMillion": 0.75,
+        "cachedInputPerMillion": 0.075,
+        "outputPerMillion": 4.5
+      },
+      "gpt-5.4-nano": {
+        "inputPerMillion": 0.2,
+        "cachedInputPerMillion": 0.02,
+        "outputPerMillion": 1.25
+      }
+    },
+    "pricingSource": "https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-openai%E2%80%99s-gpt-5-4-mini-and-gpt-5-4-nano-for-low-latency-ai/4500569"
+  },
   "roles": {
     "hpd-review-briefing": {
-      "displayName": "HPD review briefing",
+      "displayName": "HPD Assistant plan",
       "model": "gpt-5.4-mini",
       "version": "2026-03-17",
       "deployment": "gpt-5-4-mini",

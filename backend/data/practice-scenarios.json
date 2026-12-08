@@ -15,6 +15,11 @@
           "owner_team": "Bronx Response Team",
           "distinct_complaints": 3,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 2, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 3, "candidate_violations": 1 },
+            { "window_days": 30, "complaints": 3, "candidate_violations": 2 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-101",
@@ -31,6 +36,11 @@
           "owner_team": "Brooklyn North Response Team",
           "distinct_complaints": 4,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 3, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 4, "candidate_violations": 2 },
+            { "window_days": 30, "complaints": 5, "candidate_violations": 2 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-102",
@@ -47,6 +57,11 @@
           "owner_team": "Manhattan Housing Response Team",
           "distinct_complaints": 5,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 4, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 5, "candidate_violations": 1 },
+            { "window_days": 30, "complaints": 6, "candidate_violations": 2 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-103",
@@ -63,6 +78,11 @@
           "owner_team": "Queens Response Team",
           "distinct_complaints": 1,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 1, "candidate_violations": 0 },
+            { "window_days": 14, "complaints": 1, "candidate_violations": 1 },
+            { "window_days": 30, "complaints": 2, "candidate_violations": 1 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-104",
@@ -79,6 +99,11 @@
           "owner_team": "Brooklyn Heights Response Team",
           "distinct_complaints": 2,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 1, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 2, "candidate_violations": 1 },
+            { "window_days": 30, "complaints": 2, "candidate_violations": 1 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-105",
@@ -104,6 +129,11 @@
           "owner_team": "Bronx Response Team",
           "distinct_complaints": 4,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 2, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 4, "candidate_violations": 2 },
+            { "window_days": 30, "complaints": 5, "candidate_violations": 2 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-101",
@@ -120,6 +150,11 @@
           "owner_team": "Brooklyn North Response Team",
           "distinct_complaints": 4,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 3, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 4, "candidate_violations": 2 },
+            { "window_days": 30, "complaints": 6, "candidate_violations": 2 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-102",
@@ -136,6 +171,11 @@
           "owner_team": "Manhattan Housing Response Team",
           "distinct_complaints": 5,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 4, "candidate_violations": 2 },
+            { "window_days": 14, "complaints": 5, "candidate_violations": 2 },
+            { "window_days": 30, "complaints": 6, "candidate_violations": 3 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-103",
@@ -152,6 +192,11 @@
           "owner_team": "Queens Response Team",
           "distinct_complaints": 2,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 1, "candidate_violations": 0 },
+            { "window_days": 14, "complaints": 2, "candidate_violations": 1 },
+            { "window_days": 30, "complaints": 3, "candidate_violations": 1 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-104",
@@ -168,6 +213,11 @@
           "owner_team": "Brooklyn Heights Response Team",
           "distinct_complaints": 2,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 0, "candidate_violations": 0 },
+            { "window_days": 14, "complaints": 2, "candidate_violations": 0 },
+            { "window_days": 30, "complaints": 3, "candidate_violations": 1 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-105",
@@ -185,6 +235,11 @@
           "owner_team": "Brooklyn Heights Response Team",
           "distinct_complaints": 3,
           "complaint_window_days": 14,
+          "window_counts": [
+            { "window_days": 7, "complaints": 2, "candidate_violations": 1 },
+            { "window_days": 14, "complaints": 3, "candidate_violations": 1 },
+            { "window_days": 30, "complaints": 4, "candidate_violations": 2 }
+          ],
           "source_snapshot_date": "2026-01-15",
           "violation": {
             "violation_id": "V-106",

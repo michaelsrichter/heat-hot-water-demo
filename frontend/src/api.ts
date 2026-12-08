@@ -1,4 +1,9 @@
-import type { Overview, ReviewRun } from "./types";
+import type {
+  AlertThresholds,
+  AssistantPreferences,
+  Overview,
+  ReviewRun,
+} from "./types";
 
 async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -20,6 +25,8 @@ export async function runReview(
   scenarioId: string,
   sessionId: string,
   serviceArea?: string,
+  alertThresholds?: AlertThresholds,
+  preferences?: AssistantPreferences,
 ): Promise<ReviewRun> {
   return readJson<ReviewRun>(
     await fetch("/api/reviews/run", {
@@ -31,6 +38,8 @@ export async function runReview(
       body: JSON.stringify({
         scenario_id: scenarioId,
         service_area: serviceArea,
+        alert_thresholds: alertThresholds,
+        preferences,
       }),
     }),
   );

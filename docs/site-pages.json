@@ -1,11 +1,63 @@
 {
   "pages": [
     {
+      "slug": "demo-script",
+      "title": "Simple demo script",
+      "navLabel": "Demo script",
+      "eyebrow": "A seven-minute, non-technical walkthrough",
+      "lead": "Show how Strategy defines the facts, the Mosaic model connects them, MCP brings them safely to the assistant, and Microsoft Foundry runs a person-reviewed plan.",
+      "sources": [
+        "demo-script.md"
+      ],
+      "facts": [
+        {
+          "label": "Strategy",
+          "value": "Trusted facts",
+          "detail": "One approved meaning for every count."
+        },
+        {
+          "label": "Mosaic model",
+          "value": "Shared data map",
+          "detail": "Explains how records and measures connect."
+        },
+        {
+          "label": "MCP",
+          "value": "Safe fact bridge",
+          "detail": "Lets the assistant read approved data without guessing."
+        },
+        {
+          "label": "Microsoft Foundry",
+          "value": "Runs the assistant",
+          "detail": "Shows the model, tools, tokens, sources, and estimated cost."
+        }
+      ],
+      "flow": [
+        "Explain the housing problem",
+        "Show Strategy's approved facts",
+        "Explain the Mosaic model",
+        "Show the MCP bridge",
+        "Set a building alert",
+        "Run HPD Assistant and compare the models",
+        "Leave the final decision to a person"
+      ],
+      "callout": "One sentence to remember: Strategy defines the truth, MCP carries it safely, and Microsoft Foundry helps a person plan.",
+      "links": [
+        {
+          "label": "Open the live demo",
+          "href": "/"
+        },
+        {
+          "label": "HPD Assistant integration",
+          "href": "/docs/foundry-integration.html"
+        }
+      ]
+    },
+    {
       "slug": "architecture",
       "title": "Azure architecture",
       "navLabel": "Azure architecture",
       "eyebrow": "From public record to staff review",
-      "lead": "Azure prepares the data. Strategy Mosaic gives every number one meaning. Foundry explains the evidence. Staff make the decision.",
+      "lead": "Azure prepares the data. Strategy Mosaic gives every number one meaning. HPD Assistant explains the evidence. Staff make the decision.",
       "sources": [
         "architecture/overview.md",
         "architecture/data-flow.md",
@@ -30,7 +82,7 @@
         {
           "label": "AI role",
           "value": "Cited briefing",
-          "detail": "Foundry explains supplied evidence but cannot change a KPI."
+          "detail": "HPD Assistant explains supplied evidence but cannot change a KPI."
         }
       ],
       "flow": [
@@ -40,7 +92,7 @@
         "Import four Strategy tables",
         "Define measures and relationships",
         "Show one governed dashboard",
-        "Explain selected evidence with Foundry",
+        "Explain selected evidence with HPD Assistant",
         "Send the result to a person"
       ],
       "links": [
@@ -60,10 +112,10 @@
     },
     {
       "slug": "foundry-integration",
-      "title": "Foundry integration",
-      "navLabel": "Foundry integration",
+      "title": "HPD Assistant integration",
+      "navLabel": "HPD Assistant integration",
       "eyebrow": "How the AI briefing works",
-      "lead": "The hosted agent receives the governed Strategy snapshot, safe practice records, and approved citations. It returns a briefing for staff review.",
+      "lead": "HPD Assistant receives live-MCP-verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. It returns a plan for staff review.",
       "sources": [
         "adr/0010-foundry-briefing-agent.md",
         "operations/strategy-mcp-setup.md",
@@ -72,8 +124,8 @@
       "facts": [
         {
           "label": "Current source",
-          "value": "Governed snapshot",
-          "detail": "The live hosted agent receives the ADLS-backed pipeline manifest."
+          "value": "MCP + snapshot",
+          "detail": "The manifest carries live-queried borough totals plus saved open-work and 311 context."
         },
         {
           "label": "Agent protocol",
@@ -83,25 +135,25 @@
         {
           "label": "Model",
           "value": "Config-driven",
-          "detail": "The agent reads the deployment from environment configuration."
+          "detail": "HPD Assistant uses fixed or cost-routed models from configuration."
         },
         {
           "label": "MCP status",
-          "value": "Prepared, not live",
-          "detail": "OAuth works, but the target Mosaic model is not exposed to the consented user."
+          "value": "Live query verified",
+          "detail": "The signed-in operator queried the microsoft project and Heat model on 7 December 2026."
         }
       ],
       "flow": [
         "Choose one saved review scenario",
-        "Load governed Strategy metrics",
+        "Load live MCP borough totals and saved governed metrics",
         "Create synthetic building review items",
-        "Call the Foundry hosted agent",
+        "Call HPD Assistant's hosted endpoint",
         "Apply the agent instructions",
         "Call the configured model deployment",
         "Return text and citations",
         "Ask a staff member to verify"
       ],
-      "callout": "Current public path: governed snapshot -> hosted agent -> cited briefing. Planned MCP path: Strategy Mosaic query -> governed result -> same hosted agent.",
+      "callout": "Current public path: signed-in operator queries live MCP -> verified rows enter the governed manifest -> hosted HPD Assistant -> cited plan. The browser does not re-run per-user OAuth.",
       "links": [
         {
           "label": "Microsoft Foundry agents",
@@ -191,7 +243,7 @@
         "Azure jobs use Managed Identity and data roles",
         "Raw data stays out of the browser",
         "External connector stays outside the public source",
-        "Foundry receives only safe evidence and citations",
+        "HPD Assistant receives only safe evidence and citations",
         "Public endpoint is rate-limited"
       ],
       "callout": "Known gap: public Azure endpoints are still in use. Data access requires Microsoft Entra authorization; anonymous Blob access and storage shared-key access stay disabled.",
@@ -270,7 +322,7 @@
     },
     {
       "slug": "code-tour",
-      "title": "Foundry code tour",
+      "title": "HPD Assistant code tour",
       "navLabel": "Code tour",
       "eyebrow": "Follow one review from browser to model",
       "lead": "Every source excerpt below comes from the current build. It shows what runs today and what changes when the real Strategy MCP model becomes available.",
@@ -315,16 +367,16 @@
           "language": "python"
         },
         "provider-selection": {
-          "caption": "The API chooses Practice or live Foundry",
+          "caption": "The API chooses Practice or a live HPD Assistant plan",
           "file": "backend/app/briefings.py",
-          "start": "def create_briefing_provider()",
+          "start": "def create_briefing_provider(",
           "end": "def _responses_url",
           "language": "python"
         },
         "live-provider": {
           "caption": "The backend calls the hosted Responses endpoint",
           "file": "backend/app/briefings.py",
-          "start": "@dataclass",
+          "start": "class FoundryBriefingProvider:",
           "end": "def foundry_agent_endpoint",
           "language": "python"
         },
@@ -336,7 +388,7 @@
           "language": "python"
         },
         "agent-live-call": {
-          "caption": "The hosted agent calls the configured model and optional toolbox",
+          "caption": "The hosted agent calls the selected model and optional toolbox",
           "file": "src/hpd-review-agent/main.py",
           "start": "def _run_live_briefing",
           "end": "def _response_payload",
@@ -350,7 +402,7 @@
           "language": "python"
         }
       },
-      "callout": "The current path uses the governed snapshot. The MCP connection is prepared for the next step, but the target model is not exposed yet.",
+      "callout": "The public page caches a verified live MCP query for borough totals. Open-work and 311 metrics remain governed snapshot values until the model exposes matching approved measures.",
       "links": [
         {
           "label": "Strategy MCP setup source",

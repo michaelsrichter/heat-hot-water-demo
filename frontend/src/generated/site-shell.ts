@@ -7,12 +7,16 @@ export const siteShell = {
       "href": "#overview"
     },
     {
-      "label": "Ask Foundry",
+      "label": "Ask HPD Assistant",
       "href": "#review"
     },
     {
       "label": "Data limits",
       "href": "#limits"
+    },
+    {
+      "label": "Glossary",
+      "href": "#glossary"
     },
     {
       "label": "Documentation",
@@ -29,11 +33,15 @@ export const siteShell = {
       "href": "/docs/"
     },
     {
+      "label": "Demo script",
+      "href": "/docs/demo-script.html"
+    },
+    {
       "label": "Azure architecture",
       "href": "/docs/architecture.html"
     },
     {
-      "label": "Foundry integration",
+      "label": "HPD Assistant integration",
       "href": "/docs/foundry-integration.html"
     },
     {
@@ -66,12 +74,20 @@ export const siteShell = {
         "href": "/#limits"
       },
       {
+        "label": "Glossary",
+        "href": "/#glossary"
+      },
+      {
         "label": "How this was built",
         "href": "/docs/architecture.html"
       },
       {
         "label": "Docs home",
         "href": "/docs/"
+      },
+      {
+        "label": "Demo script",
+        "href": "/docs/demo-script.html"
       },
       {
         "label": "Microsoft Foundry",

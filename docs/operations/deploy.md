@@ -53,20 +53,27 @@ Then complete the Strategy ADLS connector steps in
 
 Use the Azure Developer CLI with the same tenant and subscription as Azure CLI:
 
-1. Provision the Foundry account, project, and model.
-2. Deploy the `hpd-review-agent` code service.
-3. Copy the generated `AGENT_HPD_REVIEW_AGENT_RESPONSES_ENDPOINT` value into
+1. Provision the Foundry account, project, fixed model, and cost-mode Model Router.
+2. Confirm the router deployment name is `hpd-assistant-router` and its pool
+   contains GPT-5.4 mini and GPT-5.4 nano.
+3. Deploy the `hpd-review-agent` code service.
+4. Copy the generated `AGENT_HPD_REVIEW_AGENT_RESPONSES_ENDPOINT` value into
    `FOUNDRY_AGENT_ENDPOINT` for the public app.
-4. Clear `FAKE_AI=1` in the deployed app only after a live health and citation
+5. Clear `FAKE_AI=1` in the deployed app only after a live health and citation
    smoke test succeeds.
 
-The current environment is live. The Foundry project, model deployment, hosted
-agent, and public app are deployed. The live public API review returns
-`briefing.mode: live`.
+The current environment is live. The Foundry project, fixed model, cost-mode
+router, hosted agent, and public app are deployed. The live public API review
+returns `briefing.mode: live`, provider usage, actual router model attribution,
+and safe tool-call status.
 
 ## Storage authentication
 
 The public deployment uses Microsoft Entra managed identity. The storage
 account does not allow shared-key authentication. Any external Strategy
 connector must be configured and governed outside the public repository.
+
+The current Storage account is network-isolated. The public app does not have a
+Private Endpoint path, so it uses and labels the latest bundled governed
+snapshot. Do not describe that fallback as a live ADLS read.
 
