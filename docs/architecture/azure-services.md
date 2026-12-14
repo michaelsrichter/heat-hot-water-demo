@@ -32,6 +32,10 @@ The agent is deployed as an active hosted agent version and the public app is
 authorized with the Foundry Agent Consumer role. The agent identity has the
 separate Cognitive Services OpenAI User role needed to call the model.
 
+The Foundry data endpoint uses authenticated public access for this demo so
+the public app can call the deployed agent. Private Link remains a documented
+hardening gap. ADLS itself stays network-isolated.
+
 ## ADLS controls
 
 - Hierarchical namespace is enabled.

@@ -196,6 +196,7 @@
 <p>Strategy Mosaic remains the source of metric definitions. The agent cannot recalculate a Strategy metric. It can explain the supplied evidence, unknowns, suggested follow-up, and linked HPD guidance.</p>
 <p>The deployed demo calls <code>hpd-review-agent</code> through <code>FOUNDRY_AGENT_ENDPOINT</code>. Local tests use the deterministic Practice provider. That mode is visible in the user interface and never pretends to be a live model response.</p>
 <p>The agent is deployed as an active hosted agent version and the public app is authorized with the Foundry Agent Consumer role. The agent identity has the separate Cognitive Services OpenAI User role needed to call the model.</p>
+<p>The Foundry data endpoint uses authenticated public access for this demo so the public app can call the deployed agent. Private Link remains a documented hardening gap. ADLS itself stays network-isolated.</p>
 <h3>ADLS controls</h3>
 <ul><li>Hierarchical namespace is enabled.</li><li>Anonymous blob access is disabled.</li><li>Shared storage key access is disabled.</li><li>Public network access stays disabled.</li><li>The Container App reaches ADLS through the Foundry hosted-agent runtime, not</li></ul>
 <p>directly from the browser or public app container.</p>
