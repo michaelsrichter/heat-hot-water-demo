@@ -36,8 +36,8 @@ param appCustomDomainName string = ''
 @description('Managed-certificate resource ID. Leave empty until DNS validation is complete.')
 param appCustomDomainCertificateId string = ''
 
-@description('Start date for the budget period (first of month). Left as a param so it is computed once at first deploy, not recomputed (and invalidated) on every redeploy.')
-param budgetStartDate string = utcNow('yyyy-MM-01')
+@description('Original budget start date. Azure does not allow this value to change on a redeploy.')
+param budgetStartDate string = '2026-11-01'
 
 var resourceToken = uniqueString(resourceGroup().id)
 var appInsightsName = 'appi-${resourceToken}'
