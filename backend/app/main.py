@@ -8,12 +8,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from .assistant_config import AssistantConfigStore
+from .benchmarks import (
+    create_data_path_runner,
+    load_catalog,
+)
 from .briefings import create_briefing_provider, foundry_agent_endpoint
 from .fixtures import ScenarioRepository, data_path
 from .models import (
     AlertThresholds,
     BuildingAlertSignal,
     BuildingWindowCount,
+    DataPathCatalog,
+    DataPathRun,
+    DataPathRunRequest,
     Overview,
     ReviewRequest,
     ReviewRun,
@@ -32,6 +39,8 @@ async def lifespan(app: FastAPI):
     app.state.pipeline_manifest = create_pipeline_manifest_provider()
     app.state.assistant_config = AssistantConfigStore.load()
     app.state.briefing_provider = create_briefing_provider(app.state.assistant_config)
+    app.state.data_path_catalog = load_catalog()
+    app.state.data_path_runner = create_data_path_runner()
     yield
 
 
@@ -53,6 +62,7 @@ app.add_middleware(
 )
 
 run_limiter = BoundedRateLimiter(limit=6, window_seconds=60)
+data_path_limiter = BoundedRateLimiter(limit=4, window_seconds=60)
 
 
 @app.middleware("http")
@@ -167,6 +177,53 @@ def overview(request: Request) -> Overview:
             bool(foundry_agent_endpoint())
         ),
     )
+
+
+@app.get("/api/data-path/catalog", response_model=DataPathCatalog)
+def data_path_catalog(request: Request) -> DataPathCatalog:
+    return request.app.state.data_path_catalog
+
+
+@app.post("/api/data-path/run", response_model=DataPathRun)
+def run_data_path(
+    payload: DataPathRunRequest, request: Request
+) -> DataPathRun | JSONResponse:
+    session_id = request.headers.get("X-Demo-Session", "")
+    if len(session_id) < 24 or len(session_id) > 64:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A bounded browser session is required.",
+        )
+    rate_key = f"{request.client.host if request.client else 'unknown'}:{session_id}"
+    if not data_path_limiter.allow(rate_key):
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content={
+                "detail": (
+                    "The data-path limit was reached. Wait one minute and try again."
+                )
+            },
+        )
+    question = next(
+        (
+            item
+            for item in request.app.state.data_path_catalog.questions
+            if item.id == payload.question_id
+        ),
+        None,
+    )
+    if question is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The selected data-path question does not exist.",
+        )
+    try:
+        return request.app.state.data_path_runner.run(question)
+    except RuntimeError as error:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(error),
+        ) from error
 
 
 @app.post("/api/reviews/run", response_model=ReviewRun)

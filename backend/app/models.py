@@ -282,6 +282,85 @@ class AssistantConfiguration(BaseModel):
     pricing_source: str
 
 
+class BenchmarkColumn(BaseModel):
+    key: str
+    label: str
+    kind: Literal["text", "number"]
+
+
+class BenchmarkTable(BaseModel):
+    columns: list[BenchmarkColumn]
+    rows: list[dict[str, str | int | float]]
+
+
+class SavedStrategyBenchmark(BaseModel):
+    mode: Literal["saved"]
+    captured_at: str
+    elapsed_ms_min: int = Field(ge=0)
+    elapsed_ms_max: int = Field(ge=0)
+    input_tokens: int = Field(ge=0)
+    cached_input_tokens: int = Field(ge=0)
+    output_tokens_min: int = Field(ge=0)
+    output_tokens_max: int = Field(ge=0)
+    total_tokens_min: int = Field(ge=0)
+    total_tokens_max: int = Field(ge=0)
+    model: str
+    estimated_cost_usd_min: float = Field(ge=0)
+    estimated_cost_usd_max: float = Field(ge=0)
+    tool_call_count: int = Field(ge=0)
+    result: BenchmarkTable
+    query: str
+
+
+class SavedAdlsBenchmark(BaseModel):
+    path: str
+    description: str
+    source_bytes: int = Field(ge=0)
+    source_rows: int = Field(ge=0)
+    data_tokens_if_sent_to_model: int = Field(ge=0)
+    result: BenchmarkTable
+
+
+class DataPathQuestion(BaseModel):
+    id: Literal["borough-totals", "complaint-deduplication"]
+    title: str
+    question: str
+    purpose: str
+    semantic_risk: str
+    takeaway: str
+    adls: SavedAdlsBenchmark
+    strategy: SavedStrategyBenchmark
+    comparison_key: str
+
+
+class DataPathCatalog(BaseModel):
+    mode: Literal["saved-strategy-live-adls"]
+    title: str
+    lead: str
+    snapshot_start: str
+    snapshot_end: str
+    notice: str
+    questions: list[DataPathQuestion]
+
+
+class DataPathRunRequest(BaseModel):
+    question_id: Literal["borough-totals", "complaint-deduplication"]
+
+
+class DataPathRun(BaseModel):
+    question_id: Literal["borough-totals", "complaint-deduplication"]
+    mode: Literal["live-adls", "saved-adls"]
+    executed_at: str
+    elapsed_ms: float = Field(ge=0)
+    path: str
+    source_bytes: int = Field(ge=0)
+    source_rows: int = Field(ge=0)
+    data_tokens_if_sent_to_model: int = Field(ge=0)
+    result: BenchmarkTable
+    matches_strategy: bool
+    comparison_note: str
+
+
 class Overview(BaseModel):
     mode: Literal["practice"]
     rule_version: str
