@@ -66,13 +66,13 @@ defaults (see `docs/adr/`) and update the status as the real app diverges.
 | Alias + GUID, no PII | — | N/A until the app has state |
 | "Demo only" indicator | ✅ | Visible above the fold and in the footer |
 | `/docs` single source of truth | ✅ | This folder |
-| Private Link | ⚠️ | Storage is network-isolated while the public app has no private data path. The app uses a clearly labeled bundled snapshot until Private Link is added |
+| Private Link | ⚠️ | ADLS uses authenticated public data-plane access so the Container App and Strategy can run the live data path. Anonymous access and shared-key access stay disabled; add Private Link before a hardened production release |
 | Rate limiting | ⚠️ | Local in-memory Practice limit exists; shared production storage is required |
 | CI coverage gates (BE ≥ 70% / FE ≥ 60%) | ✅ | Backend and frontend thresholds are enforced in the test configuration |
 | Budget alerts in Bicep | ✅ | `Microsoft.Consumption/budgets` in `infra/resources.bicep` |
 | Long-lived production readiness | ⚠️ | Apply [`eps-demo-production-readiness`](../.github/skills/eps-demo-production-readiness/SKILL.md) when a generated demo is shared or long-lived |
 | Plain-language public UI and docs | ✅ | Public labels and docs use short, direct language |
-| Strategy-first governed data path | ⚠️ | ADLS refresh, Strategy relationships, and KPI semantics are configured; the public app uses a labeled bundled export because its network cannot reach the storage account |
+| Strategy-first governed data path | ✅ | ADLS refresh, Strategy relationships, KPI semantics, and the live ADLS-versus-Mosaic race are configured |
 | Cited HPD Assistant plan | ✅ | The hosted agent returns live cited owner plans when deployed and configured |
 
 ## Architecture Decision Records

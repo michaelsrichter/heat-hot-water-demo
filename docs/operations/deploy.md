@@ -73,7 +73,9 @@ The public deployment uses Microsoft Entra managed identity. The storage
 account does not allow shared-key authentication. Any external Strategy
 connector must be configured and governed outside the public repository.
 
-The current Storage account is network-isolated. The public app does not have a
-Private Endpoint path, so it uses and labels the latest bundled governed
-snapshot. Do not describe that fallback as a live ADLS read.
+The current Storage account has a public data-plane endpoint so the Container
+App and Strategy connector can read it. Anonymous Blob access and shared-key
+authentication stay disabled. Access still requires a role-based Microsoft
+Entra identity. Private Link remains a documented hardening gap for a
+production release.
 

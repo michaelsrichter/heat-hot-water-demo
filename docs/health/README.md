@@ -7,7 +7,7 @@ Strategy, or HPD Assistant is live.
 | Component | Current state |
 |---|---|
 | Practice data | configured |
-| ADLS manifest | network-isolated in the current deployment |
+| ADLS manifest | read live by the app identity |
 | Strategy | daily ADLS refresh configured |
 | HPD Assistant | deployed `hpd-review-agent`; public review returns a live plan |
 
