@@ -29,9 +29,9 @@
     "Distinct Complaints",
     "Candidate Violation Count"
   ],
-  "currentMode": "live-mcp-snapshot",
-  "operatorAgent": "hpd-strategy-mcp-reader:2",
-  "lastVerified": "2026-12-07T16:20:19Z",
+  "currentMode": "live-mcp-head-to-head",
+  "operatorAgent": "hpd-strategy-mcp-reader:1",
+  "lastVerified": "2026-12-14",
   "verifiedProjectList": [
     "microsoft",
     "Strategy Showcase"
@@ -53,5 +53,5 @@
       "candidate violation count (1)"
     ]
   },
-  "note": "The signed-in operator now sees the microsoft project and Heat and Hot Water Review Model through Strategy MCP. The public demo caches a verified operator-run query because anonymous visitors cannot complete per-user Strategy OAuth. Open-work counts remain saved snapshot metrics because the current model does not expose governed Open Complaints or Open Candidate Violations measures."
+  "note": "The Data Path Lab now runs live ADLS and Strategy MCP queries for each approved question under the app's consented Managed Identity. The main review dashboard keeps its verified governed snapshot. Open-work counts remain saved metrics because the current model does not expose governed Open Complaints or Open Candidate Violations measures."
 }

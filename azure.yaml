@@ -22,6 +22,28 @@ hooks:
       run: infra/hooks/preprovision.ps1
       interactive: false
       continueOnError: false
+  postprovision:
+    posix:
+      shell: sh
+      run: infra/hooks/postprovision.sh
+      interactive: false
+      continueOnError: false
+    windows:
+      shell: pwsh
+      run: infra/hooks/postprovision.ps1
+      interactive: false
+      continueOnError: false
+  predeploy:
+    posix:
+      shell: sh
+      run: infra/hooks/predeploy.sh
+      interactive: false
+      continueOnError: false
+    windows:
+      shell: pwsh
+      run: infra/hooks/predeploy.ps1
+      interactive: false
+      continueOnError: false
   postdeploy:
     posix:
       shell: sh
@@ -101,10 +123,52 @@ services:
     protocols:
       - protocol: responses
         version: 1.0.0
+  hpd-strategy-mcp-reader:
+    project: .
+    host: azure.ai.agent
+    kind: prompt
+    name: hpd-strategy-mcp-reader
+    description: Read-only live Heat and Hot Water Strategy Mosaic queries using the cost-mode Model Router.
+    model: hpd-assistant-router
+    temperature: 0.2
+    tool_choice: auto
+    instructions: |
+      You are a read-only Strategy MCP reader for the HPD Heat and Hot Water demo.
+      Use only Strategy Mosaic MCP read tools. First discover all projects and
+      models. Confirm the Microsoft project and the Heat and Hot Water Review
+      Model. Read its semantics. Query exact requested aggregate metrics,
+      dimensions, or date series. Return exact values, project and model names,
+      called tool names, and source timing. Never invent missing values. Never
+      write, refresh, publish, or modify Strategy. Never recalculate a governed
+      Strategy metric. If access or a tool is unavailable, return that exact
+      status without substituting a snapshot.
+    tools:
+      - type: mcp
+        server_label: strategy_mosaic
+        server_url: https://studio.strategy.com/collaboration/mcp/mosaic
+        project_connection_id: strategy-mosaic-mcp
+        allowed_tools:
+          - get_projects
+          - get_models
+          - get_mosaic_models
+          - get_semantics
+          - query
+        require_approval: never
+    uses:
+      - ai-project
+      - strategy-tools
   strategy-tools:
     host: azure.ai.toolbox
+    uses:
+      - ai-project
     tools:
       - type: mcp
         server_label: strategy_mosaic
         project_connection_id: strategy-mosaic-mcp
+        allowed_tools:
+          - get_projects
+          - get_models
+          - get_mosaic_models
+          - get_semantics
+          - query
         require_approval: never

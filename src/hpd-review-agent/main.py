@@ -130,6 +130,29 @@ def _selected_model(request: dict[str, Any]) -> tuple[str, str]:
     return "fixed", deployment
 
 
+def _benchmark_question(
+    request: dict[str, Any], request_text: str
+) -> str | None:
+    allowed = {"borough-totals", "complaint-deduplication"}
+    metadata = request.get("metadata")
+    question_id = (
+        metadata.get("hpd_data_path_question")
+        if isinstance(metadata, dict)
+        else None
+    )
+    if question_id in allowed:
+        return str(question_id)
+
+    for question_id in sorted(allowed):
+        expected = (
+            f"Run the approved ADLS benchmark query for {question_id}. "
+            "Return the bounded aggregate only."
+        )
+        if request_text.strip() == expected:
+            return question_id
+    return None
+
+
 def _run_live_briefing(
     request_text: str,
     mode: str,
@@ -429,13 +452,9 @@ def readiness() -> dict[str, str]:
 @app.post("/responses")
 async def create_response(request: dict[str, Any]) -> Any:
     request_text = _extract_text(request.get("input"))
+    benchmark_question = _benchmark_question(request, request_text)
     metadata = request.get("metadata")
-    benchmark_question = (
-        metadata.get("hpd_data_path_question")
-        if isinstance(metadata, dict)
-        else None
-    )
-    if benchmark_question in {"borough-totals", "complaint-deduplication"}:
+    if benchmark_question is not None:
         try:
             benchmark = _run_adls_benchmark(benchmark_question)
             result = {

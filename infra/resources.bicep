@@ -48,7 +48,7 @@ var containerEnvironmentName = 'cae-${resourceToken}'
 var containerAppName = 'ca-${resourceToken}'
 var storageAccountName = 'st${resourceToken}'
 var dataContainerName = 'heat-hot-water'
-var aiAccountName = 'aif-${resourceToken}'
+var aiAccountName = 'aifm-${resourceToken}'
 var aiProjectName = 'hpd-heat-hot-water'
 var appCustomDomainBound = !empty(appCustomDomainName) && !empty(appCustomDomainCertificateId)
 var acrPullRoleId = subscriptionResourceId(
@@ -66,6 +66,14 @@ var cognitiveServicesOpenAIUserRoleId = subscriptionResourceId(
 var foundryAgentConsumerRoleId = subscriptionResourceId(
   'Microsoft.Authorization/roleDefinitions',
   'eed3b665-ab3a-47b6-8f48-c9382fb1dad6'
+)
+var foundryUserRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  '53ca6127-db72-4b80-b1b0-d745d6d5456d'
+)
+var aiNetworkConnectionApproverRoleId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'b556d68e-0be0-4f35-a333-ad7ee1ce17ea'
 )
 
 // ------------------------------------------------------------------ Budget
@@ -141,6 +149,15 @@ resource aiAccount 'Microsoft.CognitiveServices/accounts@2025-04-01-preview' = {
   properties: {
     allowProjectManagement: true
     customSubDomainName: aiAccountName
+    // The demo keeps authenticated inbound access public. Agent outbound traffic
+    // uses a Microsoft-managed network with approved private endpoints.
+    networkInjections: [
+      {
+        scenario: 'agent'
+        subnetArmId: ''
+        useMicrosoftManagedNetwork: true
+      }
+    ]
     publicNetworkAccess: 'Enabled'
     networkAcls: {
       defaultAction: 'Allow'
@@ -261,6 +278,40 @@ resource dataContainer 'Microsoft.Storage/storageAccounts/blobServices/container
     metadata: {
       purpose: 'strategy-file-storage-source'
       ruleVersion: 'adls-strategy-0.1'
+    }
+  }
+}
+
+resource aiNetworkConnectionApproverOnAccount 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(aiAccount.id, aiAccount.id, aiNetworkConnectionApproverRoleId)
+  scope: aiAccount
+  properties: {
+    principalId: aiAccount.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: aiNetworkConnectionApproverRoleId
+  }
+}
+
+resource aiNetworkConnectionApproverOnStorage 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(dataStorage.id, aiAccount.id, aiNetworkConnectionApproverRoleId)
+  scope: dataStorage
+  properties: {
+    principalId: aiAccount.identity.principalId
+    principalType: 'ServicePrincipal'
+    roleDefinitionId: aiNetworkConnectionApproverRoleId
+  }
+}
+
+#disable-next-line BCP081
+resource aiManagedNetwork 'Microsoft.CognitiveServices/accounts/managedNetworks@2025-10-01-preview' = {
+  parent: aiAccount
+  name: 'default'
+  properties: {
+    managedNetwork: {
+      isolationMode: 'AllowInternetOutbound'
+      managedNetworkKind: 'V2'
+      #disable-next-line BCP037
+      provisionNetworkNow: true
     }
   }
 }
@@ -488,6 +539,16 @@ resource developerAiUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = 
   }
 }
 
+resource developerFoundryUser 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (grantDeveloperAccess) {
+  name: guid(aiProject.id, principalId, foundryUserRoleId)
+  scope: aiProject
+  properties: {
+    principalId: principalId
+    principalType: 'User'
+    roleDefinitionId: foundryUserRoleId
+  }
+}
+
 resource appStorageAccess 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(dataStorage.id, appIdentity.id, storageBlobContributorRoleId)
   scope: dataStorage
@@ -550,4 +611,5 @@ output dataStorageDfsEndpoint string = dataStorage.properties.primaryEndpoints.d
 output dataContainerName string = dataContainer.name
 output aiAccountName string = aiAccount.name
 output aiProjectName string = aiProject.name
+output aiProjectId string = aiProject.id
 output aiProjectEndpoint string = 'https://${aiAccount.name}.services.ai.azure.com/api/projects/${aiProject.name}'

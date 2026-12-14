@@ -10,8 +10,11 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-if (-not $env:AZURE_PRINCIPAL_ID) {
-    $principalId = az ad signed-in-user show --query id -o tsv
+$principalId = az ad signed-in-user show --query id -o tsv
+if ($LASTEXITCODE -ne 0 -or -not $principalId) {
+    throw "Could not resolve the signed-in Microsoft Entra user."
+}
+if ($env:AZURE_PRINCIPAL_ID -ne $principalId) {
     azd env set AZURE_PRINCIPAL_ID $principalId
 }
 

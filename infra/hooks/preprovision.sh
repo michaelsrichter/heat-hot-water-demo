@@ -10,8 +10,12 @@ if ! az account show >/dev/null 2>&1; then
   exit 1
 fi
 
-if [ -z "${AZURE_PRINCIPAL_ID:-}" ]; then
-  principal_id="$(az ad signed-in-user show --query id -o tsv)"
+principal_id="$(az ad signed-in-user show --query id -o tsv)"
+if [ -z "$principal_id" ]; then
+  echo "Could not resolve the signed-in Microsoft Entra user." >&2
+  exit 1
+fi
+if [ "${AZURE_PRINCIPAL_ID:-}" != "$principal_id" ]; then
   azd env set AZURE_PRINCIPAL_ID "$principal_id"
 fi
 

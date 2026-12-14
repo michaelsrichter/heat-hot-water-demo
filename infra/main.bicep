@@ -83,5 +83,6 @@ output DATA_STORAGE_DFS_ENDPOINT string = resources.outputs.dataStorageDfsEndpoi
 output DATA_CONTAINER_NAME string = resources.outputs.dataContainerName
 output AZURE_AI_ACCOUNT_NAME string = resources.outputs.aiAccountName
 output AZURE_AI_PROJECT_NAME string = resources.outputs.aiProjectName
+output AZURE_AI_PROJECT_ID string = resources.outputs.aiProjectId
 output AZURE_AI_PROJECT_ENDPOINT string = resources.outputs.aiProjectEndpoint
 output FOUNDRY_PROJECT_ENDPOINT string = resources.outputs.aiProjectEndpoint
