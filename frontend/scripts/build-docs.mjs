@@ -49,6 +49,27 @@ async function readJson(file) {
 }
 
 function readBuildMetadata() {
+  try {
+    const metadata = JSON.parse(
+      readFileSync(
+        path.join(frontendRoot, "build-metadata.json"),
+        "utf8",
+      ),
+    );
+    if (
+      typeof metadata.commit === "string" &&
+      typeof metadata.message === "string"
+    ) {
+      return {
+        commit: metadata.commit,
+        date: new Date().toISOString().slice(0, 10),
+        message: metadata.message,
+      };
+    }
+  } catch {
+    // Local builds without deployment metadata fall back to the Git checkout.
+  }
+
   const git = (args, fallback) => {
     try {
       return execFileSync("git", args, {
