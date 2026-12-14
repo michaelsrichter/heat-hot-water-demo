@@ -344,7 +344,7 @@ const dataPathCatalog: DataPathCatalog = {
   snapshot_start: "2026-11-01",
   snapshot_end: "2026-11-24",
   notice:
-    "Strategy is saved because anonymous visitors cannot complete Strategy OAuth.",
+    "Data Path Lab runs a fresh live ADLS query and live Strategy MCP query.",
   questions: [
     {
       id: "borough-totals",

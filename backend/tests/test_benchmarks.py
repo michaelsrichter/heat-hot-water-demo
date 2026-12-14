@@ -1,6 +1,7 @@
 import csv
 from io import StringIO
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.assistant_config import AssistantConfigStore
@@ -154,6 +155,28 @@ def test_live_strategy_result_uses_the_mcp_query_output() -> None:
         "distinct_complaints": 10291,
         "candidate_violations": 1875,
     }
+
+
+def test_live_strategy_result_returns_the_one_time_oauth_link() -> None:
+    question = load_catalog().questions[0]
+    consent_link = "https://consent.example/approve"
+    payload = {
+        "output": [
+            {
+                "type": "oauth_consent_request",
+                "consent_link": consent_link,
+                "server_label": "strategy_mosaic",
+            }
+        ]
+    }
+
+    with pytest.raises(RuntimeError, match=consent_link):
+        _live_strategy_result(
+            question,
+            payload,
+            1000,
+            AssistantConfigStore.load(),
+        )
 
 
 def test_hosted_adls_runner_returns_only_the_bounded_aggregate() -> None:

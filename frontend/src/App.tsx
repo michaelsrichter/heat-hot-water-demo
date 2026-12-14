@@ -434,7 +434,7 @@ function OpenWorkDashboard({ pipeline }: { pipeline: DataPipeline }) {
       <p className="strategy-source-status">
         <strong>Where the numbers come from:</strong>{" "}
         {pipeline.strategy_source === "strategy-mosaic-mcp"
-          ? "A signed-in operator queried the live Strategy MCP server for the borough totals. The public page caches that verified result instead of making a per-visitor OAuth call. Open counts and 311 context still come from the governed snapshot."
+          ? "This review page uses verified borough totals saved with the governed pipeline. Use Data Path Lab to run a fresh ADLS query and a fresh Strategy MCP query together. Open counts and 311 context still come from the governed snapshot."
           : pipeline.manifest_source === "bundled-snapshot"
             ? pipeline.manifest_notice
             : pipeline.strategy_source === "strategy-mosaic-mcp-mock"
@@ -580,10 +580,9 @@ function OpenWorkDashboard({ pipeline }: { pipeline: DataPipeline }) {
         <p>
           Strategy Mosaic owns the approved count names, rules, dates, and
           relationships. Borough complaint and candidate-violation totals come
-          from a verified live MCP query. Open-work counts and 311 context stay
-          on the governed saved export <GlossaryTip term="governedSnapshot" />.
-          The public page caches the MCP result because each anonymous visitor
-          cannot complete per-user Strategy authorization.
+          from a verified MCP query. Open-work counts and 311 context stay on
+          the governed saved export <GlossaryTip term="governedSnapshot" />.
+          Data Path Lab runs a new live ADLS and Strategy query on demand.
         </p>
         <p>
           Current connection:{" "}

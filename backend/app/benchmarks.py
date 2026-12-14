@@ -208,9 +208,23 @@ class LiveStrategyDataPathRunner:
                 },
             )
             response.raise_for_status()
+        except httpx.HTTPStatusError as error:
+            request_id = (
+                error.response.headers.get("x-request-id")
+                or error.response.headers.get("apim-request-id")
+            )
+            correlation = (
+                f" Correlation: {request_id}." if request_id else ""
+            )
+            raise RuntimeError(
+                "The live Strategy MCP query could not finish. "
+                f"Foundry returned HTTP {error.response.status_code}.{correlation} "
+                "Check the OAuth connection, then try again."
+            ) from error
         except httpx.HTTPError as error:
             raise RuntimeError(
                 "The live Strategy MCP query could not finish. "
+                "The request was interrupted. "
                 "Check the Foundry agent and OAuth connection, then try again."
             ) from error
         payload = response.json()
@@ -295,7 +309,7 @@ def create_data_path_race_runner() -> DataPathRaceRunner:
             credential=DefaultAzureCredential(
                 exclude_interactive_browser_credential=True
             ),
-            client=httpx.Client(timeout=60),
+            client=httpx.Client(timeout=180),
             config=AssistantConfigStore.load(),
         )
     return DataPathRaceRunner(
@@ -464,6 +478,20 @@ def _live_strategy_result(
     output = payload.get("output")
     if not isinstance(output, list):
         raise RuntimeError("The live Strategy agent returned no tool output.")
+    consent = next(
+        (
+            item
+            for item in output
+            if isinstance(item, dict) and item.get("type") == "oauth_consent_request"
+        ),
+        None,
+    )
+    consent_link = consent.get("consent_link") if isinstance(consent, dict) else None
+    if isinstance(consent_link, str) and consent_link:
+        raise RuntimeError(
+            "Strategy authorization is required. Open this one-time link, "
+            f"approve the connection, and retry: {consent_link}"
+        )
     query_output = None
     calls: list[AssistantToolCall] = []
     for item in output:
