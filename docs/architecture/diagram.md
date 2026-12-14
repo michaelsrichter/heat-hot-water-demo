@@ -14,6 +14,8 @@ flowchart TB
       J[Ingestion process]
       S[(ADLS Gen2 with hierarchical namespace)]
       Q[current/manifest.json]
+      F[Microsoft Foundry project]
+      N[Managed agent outbound network]
       L[Log Analytics and App Insights]
       A[Demo API and UI]
     end
@@ -32,6 +34,9 @@ flowchart TB
     J -->|dated archive| S
     J --> Q
     S -.->|scheduled import| X
+    N -->|private endpoint| S
+    N --> F
+    A -->|live agent calls| F
     X --> M
     M --> H
     H --> D
@@ -40,8 +45,9 @@ flowchart TB
     A --> L
 ```
 
-Solid arrows show internal data movement. The dashed ADLS-to-Strategy line is a
-scheduled import. Strategy does not query Blob Storage for every visitor request.
+Solid arrows show internal data movement. The dashed ADLS-to-Strategy line is
+a scheduled import. The Foundry managed network uses a private endpoint for
+the live ADLS lane.
 
 ## Mosaic logical model
 
@@ -73,6 +79,7 @@ sequenceDiagram
     Strategy->>ADLS: Scheduled import
     Strategy->>Strategy: Apply relationships and rule version
     Visitor->>Strategy: View saved dashboard
+    Visitor->>Azure: Run bounded live ADLS and Strategy race
     Visitor->>Azure: Run bounded Practice review
 ```
 

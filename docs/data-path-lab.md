@@ -76,9 +76,15 @@ public-data download with an older Strategy snapshot.
 ## Security and authorization
 
 The public browser never receives a storage account key or a Strategy token.
-The Container App calls the hosted ADLS benchmark endpoint. That agent identity
-reads the two allowlisted ADLS files with Storage Blob Data Reader. The Strategy
-prompt agent uses its configured read-only Strategy MCP connection.
+The Container App calls the hosted ADLS benchmark endpoint. That agent runs in
+the Foundry managed network and reaches the two allowlisted ADLS files through
+Private Link with Storage Blob Data Reader. The Strategy prompt agent uses its
+configured read-only Strategy MCP connection.
+
+The Strategy OAuth connection has one operator-approved grant for the app's
+Managed Identity. Public visitors do not sign in and do not receive a Strategy
+token. If the grant expires, the app reports a one-time authorization link
+instead of falling back to a saved answer.
 
 The race endpoint is bounded:
 

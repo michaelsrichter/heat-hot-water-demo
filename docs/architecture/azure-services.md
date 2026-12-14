@@ -12,9 +12,11 @@
 
 ## HPD Assistant technical runtime
 
-The `hpd-review-agent` is a code-deployed Microsoft Foundry hosted agent. It uses
-the Responses protocol. A bounded request chooses either the configured
-`gpt-5.4-mini` deployment or the configured `model-router` deployment.
+The `hpd-review-agent` is a code-deployed Microsoft Foundry hosted agent. It
+uses the Responses protocol. A bounded request chooses either the configured
+`gpt-5.4-mini` deployment or the configured `model-router` deployment. The
+`hpd-strategy-mcp-reader` prompt agent runs the read-only Mosaic query used by
+the live Data Path Lab.
 
 The router uses `cost` mode and a two-model subset: GPT-5.4 mini and GPT-5.4
 nano. It reports the inner model that answered. The app does not present the
@@ -32,9 +34,11 @@ The agent is deployed as an active hosted agent version and the public app is
 authorized with the Foundry Agent Consumer role. The agent identity has the
 separate Cognitive Services OpenAI User role needed to call the model.
 
-The Foundry data endpoint uses authenticated public access for this demo so
-the public app can call the deployed agent. Private Link remains a documented
-hardening gap. ADLS itself stays network-isolated.
+The Foundry data endpoint uses authenticated public access so the public app can
+call the deployed agents. Agent outbound traffic uses a Microsoft-managed
+network. Two managed private endpoints connect that network to the Foundry
+account and the ADLS Blob service. ADLS public network access stays disabled.
+The remaining network gap is that the Foundry inbound endpoint is not private.
 
 ## ADLS controls
 
@@ -44,8 +48,12 @@ hardening gap. ADLS itself stays network-isolated.
 - Public network access stays disabled.
 - The Container App reaches ADLS through the Foundry hosted-agent runtime, not
   directly from the browser or public app container.
+- A managed Foundry private endpoint connects the hosted-agent network to the
+  ADLS Blob service.
 - The hosted-agent identity receives Storage Blob Data Reader for the approved
   benchmark files.
+- The hosted-agent identity receives Cognitive Services OpenAI User for model
+  calls. The public app receives Foundry Agent Consumer for agent calls.
 - The app and developer receive Storage Blob Data Contributor only where they
   need to write.
 - External Strategy connector credentials are configured outside the repository.

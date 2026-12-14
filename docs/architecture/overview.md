@@ -51,3 +51,23 @@ The app uses managed identity. Shared-key storage authentication is disabled
 in the public Bicep deployment. Any external Strategy connection is configured
 outside this repository.
 
+## Live comparison path
+
+The Data Path Lab starts two read-only calls for the same saved question:
+
+```mermaid
+flowchart LR
+    U[Demo visitor] --> A[Container App API]
+    A --> H[Foundry hosted ADLS agent]
+    H -->|managed private endpoint| S[(ADLS Gen2)]
+    A --> P[Foundry Strategy prompt agent]
+    P --> M[Strategy Mosaic MCP]
+    H --> R[Exact result table]
+    P --> R
+```
+
+The hosted agent and the prompt agent run in the new Foundry project. Its
+Microsoft-managed outbound network reaches ADLS through Private Link. The
+public Foundry endpoint remains authenticated and public so the demo app can
+invoke it.
+

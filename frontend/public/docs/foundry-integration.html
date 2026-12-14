@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="HPD Assistant receives live-MCP-verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. It returns a plan for staff review." />
+    <meta name="description" content="HPD Assistant receives verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. The Data Path Lab separately runs a fresh ADLS and Strategy MCP race." />
     <meta name="theme-color" content="#edf6fb" />
     <title>HPD Assistant integration | HPD Heat &amp; Hot Water</title>
     <link rel="stylesheet" href="/docs/assets.css" />
@@ -27,7 +27,7 @@
         <div class="docs-hero__copy">
           <p class="eyebrow">How the AI briefing works</p>
           <h1>HPD Assistant integration</h1>
-          <p class="lead">HPD Assistant receives live-MCP-verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. It returns a plan for staff review.</p>
+          <p class="lead">HPD Assistant receives verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. The Data Path Lab separately runs a fresh ADLS and Strategy MCP race.</p>
           <div class="hero-actions">
             <a class="primary-link" href="/">Open live demo</a>
             <a class="secondary-link" href="/docs/">All documentation</a>
@@ -36,7 +36,7 @@
         
     <aside class="docs-hero__aside">
       <span>Current status</span>
-      <strong>Current public path: signed-in operator queries live MCP -&gt; verified rows enter the governed manifest -&gt; hosted HPD Assistant -&gt; cited plan. The browser does not re-run per-user OAuth.</strong>
+      <strong>The review path uses verified manifest values. Data Path Lab separately runs ADLS and Strategy MCP live for the same approved question.</strong>
     </aside>
   
       </section>
@@ -63,8 +63,8 @@
           
             <article class="fact-card">
               <span>MCP status</span>
-              <strong>Live query verified</strong>
-              <p>The signed-in operator queried the microsoft project and Heat model on 7 December 2026.</p>
+              <strong>Live race verified</strong>
+              <p>The app identity queried the microsoft project and Heat model live on 14 December 2026.</p>
             </article>
           
     </section>
@@ -87,7 +87,7 @@
             
               <li>
                 <span>2</span>
-                <p>Load live MCP borough totals and saved governed metrics</p>
+                <p>Load verified borough totals and saved governed metrics</p>
               </li>
             
               <li>
@@ -160,7 +160,7 @@
 <p>They add it in Strategy Workstation under <strong>Environment Properties &gt; Library &gt; Model Context Protocol for Agent &gt; Callback URL</strong>, save, and restart the Library/Collaboration service if required.</p>
 <p><code>global.consent.azure-apim.net</code> is Microsoft&#39;s OAuth consent broker. It receives the authorization code from Strategy and passes the resulting connection token to Foundry. It does not store or query HPD data.</p>
 <h3>Foundry connection status</h3>
-<p>The <code>strategy-mosaic-mcp</code> connection and <code>strategy-tools</code> toolbox are created. OAuth consent is complete. On 7 December 2026, the signed-in operator successfully used the <code>hpd-strategy-mcp-reader:2</code> prompt agent to call read-only MCP tools:</p>
+<p>The <code>strategy-mosaic-mcp</code> connection and <code>strategy-tools</code> toolbox are created in the managed-network Foundry project. OAuth consent is complete for the operator and the public app&#39;s Managed Identity. On 14 December 2026, the <code>hpd-strategy-mcp-reader:1</code> prompt agent called read-only MCP tools:</p>
 <ul><li><code>get_projects</code>;</li><li><code>get_models</code>;</li><li><code>get_semantics</code>; and</li><li><code>query</code>.</li></ul>
 <p>The signed-in Strategy user now sees:</p>
 <ul><li>project: <code>microsoft</code>;</li><li>model: <code>Heat and Hot Water Review Model</code>;</li><li>project: <code>Strategy Showcase</code>;</li><li>model: <code>Retail Orders Sales Performance Model (global)</code>.</li></ul>
@@ -173,12 +173,10 @@
     <figure class="code-sample">
       <figcaption>
         <strong>Source example</strong>
-        
       </figcaption>
       <pre tabindex="0" aria-label="Source example"><code data-language="powershell">$env:AZURE_DEV_USER_AGENT = &quot;microsoft_foundry_skill&quot;
 azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session &quot;Use live Strategy MCP only. Confirm project microsoft and model Heat and Hot Water Review Model. Call get_semantics once, then run one query for SUM(&quot;&quot;distinct complaints (1)&quot;&quot;) and SUM(&quot;&quot;candidate violation count (1)&quot;&quot;) grouped by borough. Return exact MCP values and the source snapshot timestamp.&quot;</code></pre>
     </figure>
-  
 <p>A successful response returns five borough rows from the <code>microsoft</code> project. On 7 December 2026, the query returned the following totals:</p>
 
     <div class="doc-table-wrap">
@@ -191,7 +189,18 @@ azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session &
     </div>
 
 <p>The MCP model reported a source snapshot end of <code>2026-11-24 00:00:00.000</code>.</p>
-<p>The public demo now uses this verified MCP result for borough totals. It caches the operator-run result because anonymous visitors cannot complete per-user Strategy OAuth. Open-work counts and 311 context remain labeled as governed snapshot metrics until separate approved measures exist.</p>
+<p>The Data Path Lab now starts a fresh MCP query under the app&#39;s approved Managed Identity. Public visitors do not complete OAuth and never receive a Strategy token. The review dashboard keeps its verified governed snapshot. Open-work counts and 311 context remain labeled as saved metrics until separate approved measures exist.</p>
+<h3>Migrate the connection</h3>
+<p>When a blue-green Foundry migration creates a new project, run:</p>
+
+    <figure class="code-sample">
+      <figcaption>
+        <strong>Source example</strong>
+      </figcaption>
+      <pre tabindex="0" aria-label="Source example"><code data-language="powershell">.\scripts\migrate-strategy-connection.ps1 `
+  -SourceProjectEndpoint &quot;https://&lt;old-account&gt;.services.ai.azure.com/api/projects/hpd-heat-hot-water&quot;</code></pre>
+    </figure>
+<p>The script reads the old OAuth client credential into memory, creates the connection in the selected new project, and does not write the secret to the repository. Run a Data Path Lab query once. If the response contains a one-time consent link, complete it as the operator and retry.</p>
       </section>
     
       <section class="source-section">
@@ -208,16 +217,21 @@ azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session &
     </div>
 
 <h3>HPD Assistant technical runtime</h3>
-<p>The <code>hpd-review-agent</code> is a code-deployed Microsoft Foundry hosted agent. It uses the Responses protocol. A bounded request chooses either the configured <code>gpt-5.4-mini</code> deployment or the configured <code>model-router</code> deployment.</p>
+<p>The <code>hpd-review-agent</code> is a code-deployed Microsoft Foundry hosted agent. It uses the Responses protocol. A bounded request chooses either the configured <code>gpt-5.4-mini</code> deployment or the configured <code>model-router</code> deployment. The <code>hpd-strategy-mcp-reader</code> prompt agent runs the read-only Mosaic query used by the live Data Path Lab.</p>
 <p>The router uses <code>cost</code> mode and a two-model subset: GPT-5.4 mini and GPT-5.4 nano. It reports the inner model that answered. The app does not present the router alias as the actual model.</p>
 <p>Strategy Mosaic remains the source of metric definitions. The agent cannot recalculate a Strategy metric. It can explain the supplied evidence, unknowns, suggested follow-up, and linked HPD guidance.</p>
 <p>The deployed demo calls <code>hpd-review-agent</code> through <code>FOUNDRY_AGENT_ENDPOINT</code>. Local tests use the deterministic Practice provider. That mode is visible in the user interface and never pretends to be a live model response.</p>
 <p>The agent is deployed as an active hosted agent version and the public app is authorized with the Foundry Agent Consumer role. The agent identity has the separate Cognitive Services OpenAI User role needed to call the model.</p>
+<p>The Foundry data endpoint uses authenticated public access so the public app can call the deployed agents. Agent outbound traffic uses a Microsoft-managed network. Two managed private endpoints connect that network to the Foundry account and the ADLS Blob service. ADLS public network access stays disabled. The remaining network gap is that the Foundry inbound endpoint is not private.</p>
 <h3>ADLS controls</h3>
 <ul><li>Hierarchical namespace is enabled.</li><li>Anonymous blob access is disabled.</li><li>Shared storage key access is disabled.</li><li>Public network access stays disabled.</li><li>The Container App reaches ADLS through the Foundry hosted-agent runtime, not</li></ul>
 <p>directly from the browser or public app container.</p>
+<ul><li>A managed Foundry private endpoint connects the hosted-agent network to the</li></ul>
+<p>ADLS Blob service.</p>
 <ul><li>The hosted-agent identity receives Storage Blob Data Reader for the approved</li></ul>
 <p>benchmark files.</p>
+<ul><li>The hosted-agent identity receives Cognitive Services OpenAI User for model</li></ul>
+<p>calls. The public app receives Foundry Agent Consumer for agent calls.</p>
 <ul><li>The app and developer receive Storage Blob Data Contributor only where they</li></ul>
 <p>need to write.</p>
 <ul><li>External Strategy connector credentials are configured outside the repository.</li></ul>

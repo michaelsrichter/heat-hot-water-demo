@@ -42,10 +42,10 @@ connection token to Foundry. It does not store or query HPD data.
 
 ## Foundry connection status
 
-The `strategy-mosaic-mcp` connection and `strategy-tools` toolbox are created.
-OAuth consent is complete. On 7 December 2026, the signed-in operator
-successfully used the `hpd-strategy-mcp-reader:2` prompt agent to call
-read-only MCP tools:
+The `strategy-mosaic-mcp` connection and `strategy-tools` toolbox are created
+in the managed-network Foundry project. OAuth consent is complete for the
+operator and the public app's Managed Identity. On 14 December 2026, the
+`hpd-strategy-mcp-reader:1` prompt agent called read-only MCP tools:
 
 - `get_projects`;
 - `get_models`;
@@ -91,7 +91,22 @@ On 7 December 2026, the query returned the following totals:
 
 The MCP model reported a source snapshot end of `2026-11-24 00:00:00.000`.
 
-The public demo now uses this verified MCP result for borough totals. It caches
-the operator-run result because anonymous visitors cannot complete per-user
-Strategy OAuth. Open-work counts and 311 context remain labeled as governed
-snapshot metrics until separate approved measures exist.
+The Data Path Lab now starts a fresh MCP query under the app's approved Managed
+Identity. Public visitors do not complete OAuth and never receive a Strategy
+token. The review dashboard keeps its verified governed snapshot. Open-work
+counts and 311 context remain labeled as saved metrics until separate approved
+measures exist.
+
+## Migrate the connection
+
+When a blue-green Foundry migration creates a new project, run:
+
+```powershell
+.\scripts\migrate-strategy-connection.ps1 `
+  -SourceProjectEndpoint "https://<old-account>.services.ai.azure.com/api/projects/hpd-heat-hot-water"
+```
+
+The script reads the old OAuth client credential into memory, creates the
+connection in the selected new project, and does not write the secret to the
+repository. Run a Data Path Lab query once. If the response contains a
+one-time consent link, complete it as the operator and retry.

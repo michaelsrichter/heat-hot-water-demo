@@ -217,7 +217,7 @@
       "title": "HPD Assistant integration",
       "navLabel": "HPD Assistant integration",
       "eyebrow": "How the AI briefing works",
-      "lead": "HPD Assistant receives live-MCP-verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. It returns a plan for staff review.",
+      "lead": "HPD Assistant receives verified borough totals, saved governed metrics, alert settings, safe practice records, and approved citations. The Data Path Lab separately runs a fresh ADLS and Strategy MCP race.",
       "sources": [
         "adr/0010-foundry-briefing-agent.md",
         "operations/strategy-mcp-setup.md",
@@ -241,13 +241,13 @@
         },
         {
           "label": "MCP status",
-          "value": "Live query verified",
-          "detail": "The signed-in operator queried the microsoft project and Heat model on 7 December 2026."
+          "value": "Live race verified",
+          "detail": "The app identity queried the microsoft project and Heat model live on 14 December 2026."
         }
       ],
       "flow": [
         "Choose one saved review scenario",
-        "Load live MCP borough totals and saved governed metrics",
+        "Load verified borough totals and saved governed metrics",
         "Create synthetic building review items",
         "Call HPD Assistant's hosted endpoint",
         "Apply the agent instructions",
@@ -255,7 +255,7 @@
         "Return text and citations",
         "Ask a staff member to verify"
       ],
-      "callout": "Current public path: signed-in operator queries live MCP -> verified rows enter the governed manifest -> hosted HPD Assistant -> cited plan. The browser does not re-run per-user OAuth.",
+      "callout": "The review path uses verified manifest values. Data Path Lab separately runs ADLS and Strategy MCP live for the same approved question.",
       "links": [
         {
           "label": "Microsoft Foundry agents",
@@ -504,7 +504,7 @@
           "language": "python"
         }
       },
-      "callout": "The public page caches a verified live MCP query for borough totals. Open-work and 311 metrics remain governed snapshot values until the model exposes matching approved measures.",
+      "callout": "The Data Path Lab queries ADLS and Strategy live for every run. The main review dashboard keeps its verified snapshot for repeat visits.",
       "links": [
         {
           "label": "Strategy MCP setup source",

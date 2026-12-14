@@ -36,7 +36,7 @@
         
     <aside class="docs-hero__aside">
       <span>Current status</span>
-      <strong>The public page caches a verified live MCP query for borough totals. Open-work and 311 metrics remain governed snapshot values until the model exposes matching approved measures.</strong>
+      <strong>The Data Path Lab queries ADLS and Strategy live for every run. The main review dashboard keeps its verified snapshot for repeat visits.</strong>
     </aside>
   
       </section>
@@ -78,13 +78,13 @@
 <p>The live demo uses two separate jobs.</p>
 <p>Strategy Mosaic defines the numbers. HPD Assistant explains the supplied facts and official guidance. Its technical runtime is Microsoft Foundry. A staff member still checks every suggested action.</p>
 <h3>Current path</h3>
-<p>The public review uses the hosted HPD Assistant with a governed pipeline. That pipeline includes borough totals from a verified live Strategy Model Context Protocol (MCP) query. The browser does not call MCP again for each visitor.</p>
+<p>The public review uses the hosted HPD Assistant with a governed pipeline. Its dashboard keeps verified borough totals from an operator-run Strategy Model Context Protocol (MCP) query. The separate Data Path Lab starts a new ADLS query and a new MCP query when the visitor presses the race button.</p>
 <ol><li>The browser sends a saved scenario, alert thresholds, one service area, and</li></ol>
 <p>bounded presentation choices.</p>
 <ol><li>The review coordinator finds synthetic buildings that cross either threshold.</li><li>The API reads the governed pipeline manifest.</li><li>The API sends the manifest, alert items, and citations to HPD Assistant.</li><li>The hosted agent calls the fixed model or the Foundry Model Router.</li><li>The browser shows the plan, model attribution, tokens, tools, and estimated</li></ol>
 <p>cost only after the backend receives them.</p>
-<p>The Strategy MCP connection, OAuth consent, and Foundry toolbox exist. A signed-in operator uses the read-only <code>hpd-strategy-mcp-reader:2</code> prompt agent. On 7 December 2026, MCP returned the <code>microsoft</code> project, the Heat and Hot Water Review Model, its governed semantics, and five live borough rows.</p>
-<p>The anonymous public app cannot complete per-user Strategy OAuth. The app caches the operator-run MCP result and shows its query time and source snapshot time. The current live scope is Distinct Complaints and Candidate Violation Count by borough. Open-work counts and 311 context remain saved governed metrics.</p>
+<p>The Strategy MCP connection, OAuth consent, and Foundry toolbox exist. The read-only <code>hpd-strategy-mcp-reader:1</code> prompt agent runs in the managed-network Foundry project. Its app-identity grant was approved on 14 December 2026. MCP returns the <code>microsoft</code> project, the Heat and Hot Water Review Model, governed semantics, and the live query table.</p>
+<p>The review dashboard keeps a verified snapshot for repeat visits. The Data Path Lab is live head-to-head. Public visitors do not complete Strategy OAuth and do not receive a Strategy token. Open-work counts and 311 context remain saved governed metrics.</p>
 <h3>1. The browser starts a bounded alert review</h3>
 <p>The frontend never accepts an arbitrary model prompt. It sends a saved scenario ID, bounded complaint and violation counts, a 7-, 14-, or 30-day window, one service area, one of a few presentation choices, and an optional 180-character focus. The focus is untrusted presentation guidance.</p>
 
@@ -117,7 +117,6 @@
   );
 }</code></pre>
     </figure>
-  
 <h3>2. The API joins practice records with Strategy facts</h3>
 <p>The API first creates the review list from the selected saved scenario. It then loads the same pipeline manifest that powers the Strategy KPI cards.</p>
 
@@ -161,7 +160,6 @@ def run_review(payload: ReviewRequest, request: Request) -&gt; ReviewRun:
             detail=&quot;The selected scenario does not exist.&quot;,
         ) from error</code></pre>
     </figure>
-  
 <p>This is the point where the governed values and the synthetic building records meet. The public endpoint does not read raw ADLS files.</p>
 <h3>3. The backend selects live HPD Assistant or Practice</h3>
 <p>The briefing provider is deterministic during local testing or CI. In the deployed environment, a configured <code>FOUNDRY_AGENT_ENDPOINT</code> selects the live hosted agent.</p>
@@ -185,7 +183,6 @@ def run_review(payload: ReviewRequest, request: Request) -&gt; ReviewRun:
         config=selected_config,
     )</code></pre>
     </figure>
-  
 <p>Practice output is labeled. A missing endpoint does not pretend to be a live model call.</p>
 <h3>4. The API sends governed evidence, not raw source rows</h3>
 <p>The live provider sends the pipeline contract, triggered review items, threshold settings, and bounded presentation choices to the hosted agent&#39;s Responses endpoint. It also sends a fixed-or-router mode. The caller&#39;s authorization token comes from Azure managed or developer credentials.</p>
@@ -250,7 +247,6 @@ def run_review(payload: ReviewRequest, request: Request) -&gt; ReviewRun:
             os.getenv(&quot;FOUNDRY_TOKEN_SCOPE&quot;, &quot;https://ai.azure.com/.default&quot;)
         ).token</code></pre>
     </figure>
-  
 <p>The request includes:</p>
 <ul><li>Strategy KPI values and approved object names;</li><li>live MCP provenance and source snapshot time when present;</li><li>the rule version and source dates;</li><li>synthetic building review items;</li><li>owner teams and service areas; and</li><li>approved citations.</li></ul>
 <p>It does not include a resident name, apartment, address, or raw 311 resolution text.</p>
@@ -310,7 +306,6 @@ Rules:
   {GUIDANCE_URL}
 &quot;&quot;&quot;</code></pre>
     </figure>
-  
 
     <figure class="code-sample">
       <figcaption>
@@ -516,7 +511,6 @@ def _oauth_consent_links(output: Any) -&gt; list[str]:
             links.append(consent_link)
     return links</code></pre>
     </figure>
-  
 <p>The instructions prevent the model from recalculating Strategy metrics or choosing an enforcement action. The model deployment remains config-driven.</p>
 <h3>6. The API returns one response shape with honest request facts</h3>
 <p>The hosted agent returns a Responses payload. The backend extracts the first assistant text block, the actual response model, provider usage, and safe MCP/tool call metadata. It combines these with citations from the review items.</p>
@@ -734,20 +728,15 @@ def _cost_comparison(
 def _nonnegative_int(value: object) -&gt; int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and value &gt;= 0 else None</code></pre>
     </figure>
-  
 <p>The public UI renders the plan and citations. Technical details show requested model, actual inner model, token categories, MCP tool calls, and an estimated cost. If the provider does not return a value, the UI says &quot;Unavailable.&quot;</p>
 <p>The assistant response can contain a small, safe Markdown subset. The frontend converts headings, bold text, links, quotes, code, and lists into semantic HTML elements. It does not insert provider HTML. Known request-field names become plain phrases, such as &quot;complaint count.&quot; Known terms receive accessible definition tooltips.</p>
 <p>The router cost uses the actual response model&#39;s configured Standard Global rate. It compares the same provider-reported tokens with the fixed GPT-5.4 mini baseline. Reasoning tokens are part of output tokens and are not charged twice.</p>
-<h3>How Strategy MCP is refreshed</h3>
-<p>The operator refresh is intentionally separate from public requests:</p>
-<ol><li>The signed-in <code>hpd-strategy-mcp-reader</code> agent calls <code>get_projects</code>,</li></ol>
+<h3>How Strategy MCP is used</h3>
+<p>The Data Path Lab uses a direct live path:</p>
+<ol><li>The app&#39;s Managed Identity calls the <code>hpd-strategy-mcp-reader</code> prompt agent.</li><li>The agent calls <code>get_projects</code>,</li></ol>
 <p><code>get_models</code>, <code>get_semantics</code>, and <code>query</code>.</p>
-<ol><li>The operator verifies the model name, exact SQL, five-row result, source</li></ol>
-<p>snapshot timestamp, response ID, model, and token usage.</p>
-<ol><li>The live borough rows are written to the governed pipeline manifest trace.</li><li>The app labels them as live MCP-queried values and retains a cached copy for</li></ol>
-<p>anonymous visitors.</p>
-<ol><li>Snapshot-only open-work and 311 values keep their own labels.</li></ol>
-<p>This keeps OAuth credentials out of the browser and public API.</p>
+<ol><li>The API parses the completed <code>query</code> tool output. It does not trust prose.</li><li>The API compares that table with the hosted agent&#39;s ADLS aggregate.</li><li>The page says <strong>Exact match</strong> only when both parsed tables agree.</li></ol>
+<p>The main review dashboard still uses the governed manifest. Its open-work and 311 values stay labeled as saved metrics until the Mosaic model exposes approved versions.</p>
 <h3>7. The rest of the data path</h3>
 <p><code>backend/app/ingest_adls.py</code> reads the three public NYC sources, applies a privacy allowlist, preserves each source grain, and writes four stable Strategy CSV folders plus <code>current/manifest.json</code> and a dated archive.</p>
 <p><code>infra/resources.bicep</code> creates ADLS Gen2 with anonymous access disabled. It uses Managed Identity for Azure jobs and disables storage shared-key authentication. Any external Strategy connector is configured by the deployment operator outside this public repository.</p>

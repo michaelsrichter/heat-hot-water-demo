@@ -12,6 +12,7 @@
 | Public users trigger unbounded cost | Fixed scenarios and six-per-minute in-memory Practice limit | Practice only |
 | Public app reaches Strategy or ADLS directly | Browser calls only the demo API; raw storage SDK stays server-side | Implemented |
 | Strategy uses a local file and cannot refresh | Replace local snapshot with ADLS file-storage tables and schedule refresh | Manual step |
+| Hosted agent cannot reach network-isolated ADLS | Microsoft-managed outbound network with private endpoint to the ADLS Blob service | Implemented and live-tested |
 
 ## Network posture
 
@@ -19,7 +20,13 @@ The storage account accepts only Microsoft Entra-authenticated access. Anonymous
 Blob access and shared-key authentication stay disabled. The app and ingestion
 jobs receive only the data-plane roles they need.
 
-The public deployment code does not create an external Strategy credential.
-Production operators must configure that integration under the organization's
-approved network and identity controls.
+The Foundry project keeps authenticated public inbound access for this public
+demo. Agent outbound traffic uses a Microsoft-managed network. That network has
+managed private endpoints to the Foundry account and ADLS. The production app
+never has a storage key or Strategy token.
+
+The external Strategy OAuth connection lives in Foundry. Its client credential
+is not stored in source. The operator completes one consent for the app
+Managed Identity. Public visitors do not receive the consent link unless the
+grant expires and an operator must renew it.
 

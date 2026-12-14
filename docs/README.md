@@ -66,7 +66,7 @@ defaults (see `docs/adr/`) and update the status as the real app diverges.
 | Alias + GUID, no PII | — | N/A until the app has state |
 | "Demo only" indicator | ✅ | Visible above the fold and in the footer |
 | `/docs` single source of truth | ✅ | This folder |
-| Private Link | ⚠️ | The Foundry data endpoint uses authenticated public access for this demo. ADLS remains network-isolated behind the hosted-agent path; add Private Link before a hardened production release |
+| Private Link | ⚠️ | ADLS and the Foundry account have managed outbound private endpoints. The Foundry inbound endpoint remains authenticated/public for the demo |
 | Rate limiting | ⚠️ | Local in-memory Practice limit exists; shared production storage is required |
 | CI coverage gates (BE ≥ 70% / FE ≥ 60%) | ✅ | Backend and frontend thresholds are enforced in the test configuration |
 | Budget alerts in Bicep | ✅ | `Microsoft.Consumption/budgets` in `infra/resources.bicep` |

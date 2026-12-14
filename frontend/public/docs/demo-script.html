@@ -223,7 +223,8 @@
 <h4>Can the AI issue a violation?</h4>
 <p>No. It only prepares a person-reviewed plan.</p>
 <h4>Are the borough totals live?</h4>
-<p>The demo caches a real, verified MCP query from a signed-in operator. The query time and source snapshot time are shown. The demo does not repeat the OAuth call for every visitor.</p>
+<p>The main review page keeps a real, verified MCP result with the governed dashboard snapshot. The Data Path Lab starts a fresh live MCP query each time. The app&#39;s approved Managed Identity handles OAuth, so visitors do not sign in.</p>
+<p>In <strong>Data Path Lab</strong>, the behavior is different. One click runs a new ADLS query and a new Strategy MCP query for the same frozen question. The page reports an exact match only after both live tables agree.</p>
 <h4>Why are some values still from a saved snapshot?</h4>
 <p>The current Mosaic model exposes approved complaint and possible-violation totals. It does not yet expose approved open-work or 311 measures. The page labels those values clearly.</p>
       </section>

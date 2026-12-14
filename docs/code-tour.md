@@ -8,9 +8,10 @@ still checks every suggested action.
 
 ## Current path
 
-The public review uses the hosted HPD Assistant with a governed pipeline. That
-pipeline includes borough totals from a verified live Strategy Model Context
-Protocol (MCP) query. The browser does not call MCP again for each visitor.
+The public review uses the hosted HPD Assistant with a governed pipeline. Its
+dashboard keeps verified borough totals from an operator-run Strategy Model
+Context Protocol (MCP) query. The separate Data Path Lab starts a new ADLS query
+and a new MCP query when the visitor presses the race button.
 
 1. The browser sends a saved scenario, alert thresholds, one service area, and
    bounded presentation choices.
@@ -21,15 +22,16 @@ Protocol (MCP) query. The browser does not call MCP again for each visitor.
 6. The browser shows the plan, model attribution, tokens, tools, and estimated
    cost only after the backend receives them.
 
-The Strategy MCP connection, OAuth consent, and Foundry toolbox exist. A
-signed-in operator uses the read-only `hpd-strategy-mcp-reader:2` prompt agent.
-On 7 December 2026, MCP returned the `microsoft` project, the Heat and Hot Water
-Review Model, its governed semantics, and five live borough rows.
+The Strategy MCP connection, OAuth consent, and Foundry toolbox exist. The
+read-only `hpd-strategy-mcp-reader:1` prompt agent runs in the managed-network
+Foundry project. Its app-identity grant was approved on 14 December 2026. MCP
+returns the `microsoft` project, the Heat and Hot Water Review Model, governed
+semantics, and the live query table.
 
-The anonymous public app cannot complete per-user Strategy OAuth. The app caches
-the operator-run MCP result and shows its query time and source snapshot time.
-The current live scope is Distinct Complaints and Candidate Violation Count by
-borough. Open-work counts and 311 context remain saved governed metrics.
+The review dashboard keeps a verified snapshot for repeat visits. The Data Path
+Lab is live head-to-head. Public visitors do not complete Strategy OAuth and do
+not receive a Strategy token. Open-work counts and 311 context remain saved
+governed metrics.
 
 ## 1. The browser starts a bounded alert review
 
@@ -117,20 +119,20 @@ The router cost uses the actual response model's configured Standard Global
 rate. It compares the same provider-reported tokens with the fixed GPT-5.4 mini
 baseline. Reasoning tokens are part of output tokens and are not charged twice.
 
-## How Strategy MCP is refreshed
+## How Strategy MCP is used
 
-The operator refresh is intentionally separate from public requests:
+The Data Path Lab uses a direct live path:
 
-1. The signed-in `hpd-strategy-mcp-reader` agent calls `get_projects`,
+1. The app's Managed Identity calls the `hpd-strategy-mcp-reader` prompt agent.
+2. The agent calls `get_projects`,
    `get_models`, `get_semantics`, and `query`.
-2. The operator verifies the model name, exact SQL, five-row result, source
-   snapshot timestamp, response ID, model, and token usage.
-3. The live borough rows are written to the governed pipeline manifest trace.
-4. The app labels them as live MCP-queried values and retains a cached copy for
-   anonymous visitors.
-5. Snapshot-only open-work and 311 values keep their own labels.
+3. The API parses the completed `query` tool output. It does not trust prose.
+4. The API compares that table with the hosted agent's ADLS aggregate.
+5. The page says **Exact match** only when both parsed tables agree.
 
-This keeps OAuth credentials out of the browser and public API.
+The main review dashboard still uses the governed manifest. Its open-work and
+311 values stay labeled as saved metrics until the Mosaic model exposes approved
+versions.
 
 ## 7. The rest of the data path
 

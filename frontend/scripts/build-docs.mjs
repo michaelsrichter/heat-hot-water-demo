@@ -541,12 +541,10 @@ function renderCode(code, language = "text", caption, source = null) {
   return `
     <figure class="code-sample">
       <figcaption>
-        <strong>${escapeHtml(caption || "Source example")}</strong>
-        ${source ? `<code>${escapeHtml(source)}</code>` : ""}
+        <strong>${escapeHtml(caption || "Source example")}</strong>${source ? `\n        <code>${escapeHtml(source)}</code>` : ""}
       </figcaption>
       <pre tabindex="0" aria-label="${escapeAttribute(caption || "Source example")}"><code data-language="${escapeAttribute(language)}">${escapeHtml(code)}</code></pre>
-    </figure>
-  `;
+    </figure>`;
 }
 
 function splitTableRow(line) {

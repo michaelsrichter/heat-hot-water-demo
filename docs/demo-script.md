@@ -229,9 +229,13 @@ No. It only prepares a person-reviewed plan.
 
 ### Are the borough totals live?
 
-The demo caches a real, verified MCP query from a signed-in operator. The query
-time and source snapshot time are shown. The demo does not repeat the OAuth call
-for every visitor.
+The main review page keeps a real, verified MCP result with the governed
+dashboard snapshot. The Data Path Lab starts a fresh live MCP query each time.
+The app's approved Managed Identity handles OAuth, so visitors do not sign in.
+
+In **Data Path Lab**, the behavior is different. One click runs a new ADLS query
+and a new Strategy MCP query for the same frozen question. The page reports an
+exact match only after both live tables agree.
 
 ### Why are some values still from a saved snapshot?
 
