@@ -10,19 +10,19 @@ if (-not $principalId -or -not $subscriptionId -or -not $resourceGroup -or -not 
 }
 
 $scope = "/subscriptions/$subscriptionId/resourceGroups/$resourceGroup/providers/Microsoft.Storage/storageAccounts/$storageAccount"
-$existing = az role assignment list `
+$existingJson = az role assignment list `
     --subscription $subscriptionId `
     --assignee-object-id $principalId `
     --scope $scope `
     --role "Storage Blob Data Reader" `
-    --query "length(@)" `
-    --output tsv
+    --output json
 
 if ($LASTEXITCODE -ne 0) {
     throw "Could not inspect the hosted-agent storage role."
 }
 
-if ([int]$existing -eq 0) {
+$existing = $existingJson | ConvertFrom-Json
+if ($existing.Count -eq 0) {
     az role assignment create `
         --subscription $subscriptionId `
         --assignee-object-id $principalId `
