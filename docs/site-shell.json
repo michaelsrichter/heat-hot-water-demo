@@ -37,6 +37,14 @@
       "href": "/docs/demo-script.html"
     },
     {
+      "label": "Data path script",
+      "href": "/docs/data-path-demo-script.html"
+    },
+    {
+      "label": "Data Path Lab",
+      "href": "/docs/data-path-lab.html"
+    },
+    {
       "label": "Azure architecture",
       "href": "/docs/architecture.html"
     },
@@ -88,6 +96,10 @@
       {
         "label": "Demo script",
         "href": "/docs/demo-script.html"
+      },
+      {
+        "label": "Data path script",
+        "href": "/docs/data-path-demo-script.html"
       },
       {
         "label": "Microsoft Foundry",

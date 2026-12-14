@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Run the same frozen question against ADLS and Strategy Mosaic at the same time. Compare exact answers, time, token use, tools, and cost." />
+    <meta name="theme-color" content="#edf6fb" />
+    <title>Live Data Path Lab script | HPD Heat &amp; Hot Water</title>
+    <link rel="stylesheet" href="/docs/assets.css" />
+    <script src="/docs/theme.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="docs-header">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <span>HPD Heat &amp; Hot Water</span>
+      </a>
+      <nav aria-label="Documentation navigation"><a href="/">Demo</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/data-path-demo-script.html" aria-current="page">Data path script</a><a href="/docs/data-path-lab.html">Data Path Lab</a><a href="/docs/architecture.html">Azure architecture</a><a href="/docs/foundry-integration.html">HPD Assistant integration</a><a href="/docs/strategy-screenshots.html">Strategy views</a><a href="/docs/security-networking.html">Security + networking</a><a href="/docs/azure-ai-costs.html">Azure + AI costs</a><a href="/docs/code-tour.html">Code tour</a></nav>
+      <button class="theme-button" type="button" data-theme-toggle aria-label="Use dark mode">
+        <span data-theme-label>Dark</span>
+      </button>
+    </header>
+    <div class="demo-banner">NYC housing response demo - not an official city service</div>
+    <main id="main-content" class="docs-main">
+      <section class="docs-hero">
+        <div class="docs-hero__copy">
+          <p class="eyebrow">A five-minute live head-to-head</p>
+          <h1>Live Data Path Lab script</h1>
+          <p class="lead">Run the same frozen question against ADLS and Strategy Mosaic at the same time. Compare exact answers, time, token use, tools, and cost.</p>
+          <div class="hero-actions">
+            <a class="primary-link" href="/">Open live demo</a>
+            <a class="secondary-link" href="/docs/">All documentation</a>
+          </div>
+        </div>
+        
+    <aside class="docs-hero__aside">
+      <span>Current status</span>
+      <strong>Say this: direct ADLS can be faster; Mosaic is the shared governed answer that reduces raw data and repeated metric logic.</strong>
+    </aside>
+  
+      </section>
+      
+    <section class="fact-grid" aria-label="Key facts">
+      
+            <article class="fact-card">
+              <span>Race start</span>
+              <strong>One click</strong>
+              <p>The API starts the ADLS and Strategy paths together.</p>
+            </article>
+          
+            <article class="fact-card">
+              <span>Accuracy</span>
+              <strong>Exact check</strong>
+              <p>The page does not claim savings until returned rows match.</p>
+            </article>
+          
+            <article class="fact-card">
+              <span>Mosaic benefit</span>
+              <strong>Governed + compact</strong>
+              <p>Shared metric meaning and far less raw data sent toward a model.</p>
+            </article>
+          
+            <article class="fact-card">
+              <span>Honest limit</span>
+              <strong>No universal winner</strong>
+              <p>A narrow ADLS code query can still be faster.</p>
+            </article>
+          
+    </section>
+  
+      
+    <section class="doc-flow" aria-labelledby="flow-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">How it moves</p>
+          <h2 id="flow-title">One clear path</h2>
+        </div>
+        <p>Read left to right. Every step keeps a different job.</p>
+      </div>
+      <ol class="flow-steps">
+        
+              <li>
+                <span>1</span>
+                <p>Choose one frozen question</p>
+              </li>
+            
+              <li>
+                <span>2</span>
+                <p>Explain direct ADLS, raw-file, and Mosaic lanes</p>
+              </li>
+            
+              <li>
+                <span>3</span>
+                <p>Start both live paths</p>
+              </li>
+            
+              <li>
+                <span>4</span>
+                <p>Compare time and token work</p>
+              </li>
+            
+              <li>
+                <span>5</span>
+                <p>Require an exact answer match</p>
+              </li>
+            
+              <li>
+                <span>6</span>
+                <p>Close with the governed-model value</p>
+              </li>
+            
+      </ol>
+    </section>
+  
+      
+      
+      <section class="source-section">
+        <div class="source-section__label">Canonical source: <code>data-path-demo-script.md</code></div>
+        <h2>Live Data Path Lab demo script</h2>
+<h3>Goal</h3>
+<p>Show that Strategy Mosaic can answer the same question from a compact governed query instead of sending raw ADLS data to a model. Keep the claim accurate: Mosaic reduces semantic and token work. A hand-written ADLS code query can still be faster.</p>
+<h3>Before the audience arrives</h3>
+<p>Open the live demo and select <strong>Data Path Lab</strong>.</p>
+<p>Confirm:</p>
+<ul><li>the saved window shows <strong>Nov 1–24, 2026</strong>;</li><li>one of the two canned questions is selected;</li><li>the page says the live paths are ready; and</li><li>the previous result is cleared before the presentation.</li></ul>
+<h3>Five-minute walkthrough</h3>
+<h4>1. Set up the question — 30 seconds</h4>
+<p>Say:</p>
+<blockquote>We will ask the same business question of the same saved data.</blockquote>
+<p>Choose:</p>
+<blockquote>Show distinct complaints and possible violation records by borough.</blockquote>
+<p>Point to the frozen snapshot dates.</p>
+<p>Say:</p>
+<blockquote>The fair comparison is the same question and the same data window.</blockquote>
+<h4>2. Explain the three lanes — 45 seconds</h4>
+<p>Point from left to right.</p>
+<p>Say:</p>
+<blockquote>The direct ADLS lane reads one saved file and aggregates it in code. That is often fast, but the application has to own the metric rule.</blockquote>
+<blockquote>The raw-file lane shows what not to do. Sending the file text to a model would use hundreds of thousands or millions of tokens.</blockquote>
+<blockquote>The Mosaic lane asks Strategy for governed facts through a read-only MCP query. It returns only the business answer.</blockquote>
+<h4>3. Start the live race — 30 seconds</h4>
+<p>Click <strong>Race both paths live</strong>.</p>
+<p>Say:</p>
+<blockquote>The button starts the ADLS query and the Strategy MCP query together. Neither result is shown as a winner until the exact-answer check finishes.</blockquote>
+<p>If a local or test deployment uses saved results, say that clearly. Do not call it live.</p>
+<h4>4. Compare time — 45 seconds</h4>
+<p>Point to the ADLS and Strategy time cards.</p>
+<p>Say:</p>
+<blockquote>Direct code can be faster because it is one fixed calculation. Strategy adds model planning and MCP calls.</blockquote>
+<blockquote>The benefit is not simply that Mosaic always wins on speed. The benefit is that the meaning of every number already lives in the shared model.</blockquote>
+<h4>5. Compare token work — 1 minute</h4>
+<p>Point to the compact data path bar.</p>
+<p>Say:</p>
+<blockquote>The raw CSV is the large baseline. The Strategy query returns the same answer in a few thousand model tokens.</blockquote>
+<blockquote>That saves prompt data, but it does not erase all cost. The lab shows the model, input tokens, cached-input tokens, output tokens, tool calls, and estimated cost.</blockquote>
+<p>Do not repeat a savings percentage from an earlier run. Use the value shown for the current question.</p>
+<h4>6. Show the accuracy check — 1 minute</h4>
+<p>Wait for <strong>Exact match</strong>.</p>
+<p>Say:</p>
+<blockquote>The API parsed the real ADLS result and the real MCP query output. The borough and metric values match.</blockquote>
+<p>Then open <strong>Technical request details</strong>.</p>
+<p>Say:</p>
+<blockquote>The Strategy query pins the exact borough, complaint, and possible-violation objects. That prevents a natural-language request from selecting a different borough field.</blockquote>
+<p>If the page shows <strong>Mismatch</strong>, stop the savings claim. Explain that the run is not valid until the definitions or snapshot are corrected.</p>
+<h4>7. Close with the value statement — 45 seconds</h4>
+<p>Say:</p>
+<blockquote>ADLS is the source store. Strategy Mosaic is the governed meaning. For a fixed code calculation, direct ADLS can be faster. For AI and cross-team reuse, Mosaic reduces raw data movement, repeated logic, and token work.</blockquote>
+<p>End with:</p>
+<blockquote>The demo shows one governed answer, measured three ways, with the final comparison based on exact returned values.</blockquote>
+<h3>Short version</h3>
+<blockquote>This lab asks the same frozen question of ADLS and Strategy Mosaic. We start both paths at once and compare the answers, time, token use, tools, and cost. Direct code can be faster, but it must own the metric logic. Mosaic moves a compact governed result through MCP, so AI tools do not need the raw file. The page shows the savings only after the two answers match exactly.</blockquote>
+<h3>Questions to expect</h3>
+<h4>Does Strategy always win on speed?</h4>
+<p>No. A narrow code query can be faster. Strategy removes duplicate semantic work and is valuable when the same approved meaning must serve many tools.</p>
+<h4>Is raw-file-to-model measured live?</h4>
+<p>No. It is a labeled teaching baseline. It measures the saved file&#39;s token volume without making a wasteful paid model call.</p>
+<h4>Is the Strategy result a saved screenshot?</h4>
+<p>Not in the Azure live race. The button invokes the read-only Foundry prompt agent and parses the completed MCP <code>query</code> output. Local preview uses a clearly labeled saved result only when live endpoints are absent.</p>
+<h4>What happens if the two answers differ?</h4>
+<p>The page shows <strong>Mismatch</strong> and does not support a savings claim from that run.</p>
+      </section>
+    
+      
+    <section class="related-links">
+      <div>
+        <p class="eyebrow">Official references</p>
+        <h2>Read the service details</h2>
+      </div>
+      <ul>
+        <li><a href="/">Open Data Path Lab</a></li><li><a href="/docs/data-path-lab.html">Technical comparison</a></li>
+      </ul>
+    </section>
+  
+    </main>
+    <footer class="docs-footer">
+      <div>
+        <strong>For demo purposes only</strong>
+        <p>Not an official city service. It does not provide legal or emergency advice.</p>
+      </div>
+      <nav aria-label="Footer navigation"><a href="/#limits">Privacy and data limits</a><a href="/#limits">Terms</a><a href="/#glossary">Glossary</a><a href="/docs/architecture.html">How this was built</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/data-path-demo-script.html">Data path script</a><a href="https://learn.microsoft.com/azure/ai-foundry/">Microsoft Foundry</a></nav>
+      <p class="colophon">Last updated 2026-12-14 · local-pending · Heat and Hot Water implementation · Last updated 0 days ago - content current as of that date.</p>
+    </footer>
+  </body>
+</html>

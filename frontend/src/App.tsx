@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import DataPathLab from "./DataPathLab";
 import { getOverview, runReview } from "./api";
 import { getBrowserSessionId } from "./session";
 import { siteShell } from "./generated/site-shell";
@@ -1201,6 +1202,7 @@ function Results({
 }
 
 export default function App() {
+  const [demoMode, setDemoMode] = useState<"review" | "data-path">("review");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [selectedScenario, setSelectedScenario] = useState("");
   const [selectedArea, setSelectedArea] = useState("all");
@@ -1320,6 +1322,9 @@ export default function App() {
               className={item.href === "/docs/" ? "docs-nav-link" : undefined}
               href={item.href}
               key={item.href}
+              onClick={() => {
+                if (item.href.startsWith("#")) setDemoMode("review");
+              }}
             >
               {item.label}
             </a>
@@ -1336,458 +1341,506 @@ export default function App() {
       </header>
 
       <main id="top">
-        <section className="hero">
-          <p className="demo-pill">
-            NYC housing response demo · Not an official city service
-          </p>
-          <div className="hero-grid">
-            <div>
-              <h1>
-                Turn heat and hot-water complaints into clear next actions.
-              </h1>
-              <p className="hero-copy">
-                This demo shows how Housing Preservation and Development staff
-                can review complaints, check related violations, and prepare a
-                documented follow-up. Strategy defines the facts. HPD Assistant
-                explains the evidence. Housing staff verify and act.
+        <nav className="demo-mode-picker" aria-label="Choose a demo experience">
+          <span>Choose a demo</span>
+          <button
+            type="button"
+            aria-pressed={demoMode === "review"}
+            onClick={() => setDemoMode("review")}
+          >
+            <strong>Practice review</strong>
+            <small>Current housing review journey</small>
+          </button>
+          <button
+            type="button"
+            aria-pressed={demoMode === "data-path"}
+            onClick={() => setDemoMode("data-path")}
+          >
+            <strong>Data Path Lab</strong>
+            <small>Compare ADLS and Strategy Mosaic</small>
+          </button>
+        </nav>
+
+        {demoMode === "review" ? (
+          <>
+            <section className="hero">
+              <p className="demo-pill">
+                NYC housing response demo · Not an official city service
               </p>
-              <div className="hero-actions">
-                <a className="primary-link" href="#review">
-                  Try the practice review
-                </a>
-                <a className="secondary-link" href="#overview">
-                  See today&apos;s open work
-                </a>
-              </div>
-            </div>
-            <div className="hero-note">
-              <span className="warm-icon" aria-hidden="true">
-                ●
-              </span>
-              <strong>A review aid, not an enforcement decision.</strong>
-              <span>
-                The app does not contact residents, close cases, or decide a
-                violation. A housing staff member checks the source and chooses
-                what happens next.
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <DemoStory />
-
-        <div id="overview">
-          <OpenWorkDashboard pipeline={overview.data_pipeline} />
-          <StrategyVisualizations
-            pipeline={overview.data_pipeline}
-            overview={overview}
-          />
-
-          <div className="strategy-callout">
-            <div>
-              <p className="eyebrow">Why Strategy matters here</p>
-              <h3>One metric has one approved meaning.</h3>
-              <p>
-                One complaint can include several problem rows{" "}
-                <GlossaryTip term="problemRow" />. A possible violation can
-                appear in the same building history without being caused by a
-                complaint. Strategy keeps those record types separate so staff
-                see the right count in every screen.
-              </p>
-            </div>
-            <dl>
-              <div>
-                <dt>Approved count model</dt>
-                <dd>{overview.data_pipeline.strategy_model}</dd>
-              </div>
-              <div>
-                <dt>Shared dashboard</dt>
-                <dd>{overview.data_pipeline.strategy_dashboard}</dd>
-              </div>
-              <div>
-                <dt>Refresh</dt>
-                <dd>Four ADLS tables, scheduled daily</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-
-        <ProcessFlow pipeline={overview.data_pipeline} />
-
-        <section className="review" id="review" aria-labelledby="review-title">
-          <div className="review-intro">
-            <p className="eyebrow">Configure an alert</p>
-            <h2 id="review-title">Set the thresholds and queue a plan</h2>
-            <p className="section-copy">
-              A building crosses the alert when complaints <b>or</b> possible
-              violations <GlossaryTip term="candidateViolation" /> reach your
-              count in the selected time window <GlossaryTip term="threshold" />
-              . HPD Assistant then prepares a plan for a person to review.
-            </p>
-            <ol className="mini-steps">
-              <li>
-                <span>1</span> Pick a count and a 7-, 14-, or 30-day window.
-              </li>
-              <li>
-                <span>2</span> Choose how the plan should be written and routed.
-              </li>
-              <li>
-                <span>3</span> A staff member verifies the plan before acting.
-              </li>
-            </ol>
-          </div>
-          <div className="scenario-area">
-            <fieldset className="control-group">
-              <legend>
-                Alert threshold <GlossaryTip term="threshold" />
-              </legend>
-              <div className="control-grid control-grid--three">
-                <label className="area-field">
-                  <span>Complaint count X</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={alertThresholds.complaint_count}
-                    onChange={(event) => {
-                      setAlertThresholds((value) => ({
-                        ...value,
-                        complaint_count: Math.min(
-                          20,
-                          Math.max(1, Number(event.target.value)),
-                        ),
-                      }));
-                      setRun(null);
-                    }}
-                  />
-                </label>
-                <label className="area-field">
-                  <span>Possible violation count Y</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={alertThresholds.violation_count}
-                    onChange={(event) => {
-                      setAlertThresholds((value) => ({
-                        ...value,
-                        violation_count: Math.min(
-                          10,
-                          Math.max(1, Number(event.target.value)),
-                        ),
-                      }));
-                      setRun(null);
-                    }}
-                  />
-                </label>
-                <label className="area-field">
-                  <span>Time window</span>
-                  <select
-                    value={alertThresholds.window_days}
-                    onChange={(event) => {
-                      setAlertThresholds((value) => ({
-                        ...value,
-                        window_days: Number(event.target.value) as 7 | 14 | 30,
-                      }));
-                      setRun(null);
-                    }}
-                  >
-                    <option value={7}>7 days</option>
-                    <option value={14}>14 days</option>
-                    <option value={30}>30 days</option>
-                  </select>
-                </label>
-              </div>
-            </fieldset>
-            <label className="area-field">
-              <span>Your borough or neighborhood</span>
-              <select
-                aria-label="Your borough or neighborhood"
-                value={selectedArea}
-                onChange={(event) => {
-                  setSelectedArea(event.target.value);
-                  setRun(null);
-                }}
-              >
-                <option value="all">All practice areas</option>
-                {overview.service_areas.map((area) => (
-                  <option value={area} key={area}>
-                    {area}
-                  </option>
-                ))}
-              </select>
-              <small>
-                Practice queue: {current.title}. Saved source copy{" "}
-                <GlossaryTip term="governedSnapshot" />{" "}
-                {formatDate(current.source_snapshot_date)}.
-              </small>
-            </label>
-            <AlertPreview
-              currentScenario={current}
-              selectedArea={selectedArea}
-              thresholds={alertThresholds}
-            />
-            <fieldset className="control-group">
-              <legend>Plan options</legend>
-              <div className="control-grid">
-                <label className="area-field">
-                  <span>Audience</span>
-                  <select
-                    value={preferences.audience}
-                    onChange={(event) => {
-                      setPreferences((value) => ({
-                        ...value,
-                        audience: event.target
-                          .value as AssistantPreferences["audience"],
-                      }));
-                      setRun(null);
-                    }}
-                  >
-                    <option value="supervisor">Front-line supervisor</option>
-                    <option value="borough_lead">Borough lead</option>
-                    <option value="operations_manager">
-                      Operations manager
-                    </option>
-                  </select>
-                </label>
-                <label className="area-field">
-                  <span>Presentation priority</span>
-                  <select
-                    value={preferences.urgency}
-                    onChange={(event) => {
-                      setPreferences((value) => ({
-                        ...value,
-                        urgency: event.target
-                          .value as AssistantPreferences["urgency"],
-                      }));
-                      setRun(null);
-                    }}
-                  >
-                    <option value="routine">Routine</option>
-                    <option value="priority">Priority review</option>
-                    <option value="urgent">Urgent presentation</option>
-                  </select>
-                </label>
-                <label className="area-field">
-                  <span>Detail level</span>
-                  <select
-                    value={preferences.detail_level}
-                    onChange={(event) => {
-                      setPreferences((value) => ({
-                        ...value,
-                        detail_level: event.target
-                          .value as AssistantPreferences["detail_level"],
-                      }));
-                      setRun(null);
-                    }}
-                  >
-                    <option value="concise">Concise</option>
-                    <option value="standard">Standard</option>
-                    <option value="detailed">Detailed</option>
-                  </select>
-                </label>
-                <label className="area-field">
-                  <span>Planning horizon</span>
-                  <select
-                    value={preferences.planning_horizon_days}
-                    onChange={(event) => {
-                      setPreferences((value) => ({
-                        ...value,
-                        planning_horizon_days: Number(event.target.value) as
-                          7 | 14 | 30,
-                      }));
-                      setRun(null);
-                    }}
-                  >
-                    <option value={7}>Next 7 days</option>
-                    <option value={14}>Next 14 days</option>
-                    <option value={30}>Next 30 days</option>
-                  </select>
-                </label>
-              </div>
-              <label className="area-field">
-                <span>Optional focus (180 characters maximum)</span>
-                <input
-                  type="text"
-                  maxLength={180}
-                  pattern="[A-Za-z0-9 ,.'()/&-]{3,180}"
-                  placeholder="For example: sequence checks for the owner team"
-                  value={preferences.objective ?? ""}
-                  onChange={(event) => {
-                    setPreferences((value) => ({
-                      ...value,
-                      objective: event.target.value || null,
-                    }));
-                    setRun(null);
-                  }}
-                />
-                <small>
-                  This is presentation guidance only. It cannot replace the
-                  fixed rules or authorize an action.
-                </small>
-              </label>
-            </fieldset>
-            <fieldset className="control-group model-options">
-              <legend>
-                AI model mode <GlossaryTip term="modelRouter" />
-              </legend>
-              {overview.assistant.model_modes.map((mode) => (
-                <label className="model-option" key={mode.id}>
-                  <input
-                    type="radio"
-                    name="model-mode"
-                    value={mode.id}
-                    checked={preferences.model_mode === mode.id}
-                    disabled={mode.status === "not_configured"}
-                    onChange={() => {
-                      setPreferences((value) => ({
-                        ...value,
-                        model_mode: mode.id,
-                      }));
-                      setRun(null);
-                    }}
-                  />
-                  <span>
-                    <strong>{mode.display_name}</strong>
-                    <small>{mode.description}</small>
-                    <code>{mode.requested_model}</code>
+              <div className="hero-grid">
+                <div>
+                  <h1>
+                    Turn heat and hot-water complaints into clear next actions.
+                  </h1>
+                  <p className="hero-copy">
+                    This demo shows how Housing Preservation and Development
+                    staff can review complaints, check related violations, and
+                    prepare a documented follow-up. Strategy defines the facts.
+                    HPD Assistant explains the evidence. Housing staff verify
+                    and act.
+                  </p>
+                  <div className="hero-actions">
+                    <a className="primary-link" href="#review">
+                      Try the practice review
+                    </a>
+                    <a className="secondary-link" href="#overview">
+                      See today&apos;s open work
+                    </a>
+                  </div>
+                </div>
+                <div className="hero-note">
+                  <span className="warm-icon" aria-hidden="true">
+                    ●
                   </span>
-                  <b className={`model-status model-status--${mode.status}`}>
-                    {mode.status === "practice"
-                      ? "Practice"
-                      : mode.status === "configured"
-                        ? "Ready"
-                        : "Not configured"}
-                  </b>
-                </label>
-              ))}
-            </fieldset>
-            <div className="assistant-explainer">
-              <strong>What HPD Assistant receives</strong>
-              <ul>
-                <li>
-                  Only the made-up example buildings{" "}
-                  <GlossaryTip term="syntheticBuilding" /> that crossed either
-                  alert threshold <GlossaryTip term="threshold" />
-                </li>
-                <li>
-                  Strategy count rules <GlossaryTip term="kpi" /> and records
-                  still marked open <GlossaryTip term="open" />
-                </li>
-                <li>
-                  Your bounded presentation choices and the official guidance
-                  link
-                </li>
-              </ul>
-              <p>
-                The model cannot change Strategy counts or take an official
-                action. A service area <GlossaryTip term="serviceArea" /> is the
-                smaller borough or neighborhood team that receives the plan.
-              </p>
+                  <strong>A review aid, not an enforcement decision.</strong>
+                  <span>
+                    The app does not contact residents, close cases, or decide a
+                    violation. A housing staff member checks the source and
+                    chooses what happens next.
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <DemoStory />
+
+            <div id="overview">
+              <OpenWorkDashboard pipeline={overview.data_pipeline} />
+              <StrategyVisualizations
+                pipeline={overview.data_pipeline}
+                overview={overview}
+              />
+
+              <div className="strategy-callout">
+                <div>
+                  <p className="eyebrow">Why Strategy matters here</p>
+                  <h3>One metric has one approved meaning.</h3>
+                  <p>
+                    One complaint can include several problem rows{" "}
+                    <GlossaryTip term="problemRow" />. A possible violation can
+                    appear in the same building history without being caused by
+                    a complaint. Strategy keeps those record types separate so
+                    staff see the right count in every screen.
+                  </p>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Approved count model</dt>
+                    <dd>{overview.data_pipeline.strategy_model}</dd>
+                  </div>
+                  <div>
+                    <dt>Shared dashboard</dt>
+                    <dd>{overview.data_pipeline.strategy_dashboard}</dd>
+                  </div>
+                  <div>
+                    <dt>Refresh</dt>
+                    <dd>Four ADLS tables, scheduled daily</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
-            <button
-              className="primary-button"
-              type="button"
-              onClick={startReview}
-              disabled={loading || !current || !hasAlert}
+
+            <ProcessFlow pipeline={overview.data_pipeline} />
+
+            <section
+              className="review"
+              id="review"
+              aria-labelledby="review-title"
             >
-              {loading
-                ? "HPD Assistant is preparing the plan…"
-                : "Queue a person-reviewed plan"}
-            </button>
-            {!hasAlert && (
-              <p className="error">
-                No selected building crosses the current thresholds. Lower a
-                count or choose another time window.
-              </p>
+              <div className="review-intro">
+                <p className="eyebrow">Configure an alert</p>
+                <h2 id="review-title">Set the thresholds and queue a plan</h2>
+                <p className="section-copy">
+                  A building crosses the alert when complaints <b>or</b>{" "}
+                  possible violations <GlossaryTip term="candidateViolation" />{" "}
+                  reach your count in the selected time window{" "}
+                  <GlossaryTip term="threshold" />. HPD Assistant then prepares
+                  a plan for a person to review.
+                </p>
+                <ol className="mini-steps">
+                  <li>
+                    <span>1</span> Pick a count and a 7-, 14-, or 30-day window.
+                  </li>
+                  <li>
+                    <span>2</span> Choose how the plan should be written and
+                    routed.
+                  </li>
+                  <li>
+                    <span>3</span> A staff member verifies the plan before
+                    acting.
+                  </li>
+                </ol>
+              </div>
+              <div className="scenario-area">
+                <fieldset className="control-group">
+                  <legend>
+                    Alert threshold <GlossaryTip term="threshold" />
+                  </legend>
+                  <div className="control-grid control-grid--three">
+                    <label className="area-field">
+                      <span>Complaint count X</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={alertThresholds.complaint_count}
+                        onChange={(event) => {
+                          setAlertThresholds((value) => ({
+                            ...value,
+                            complaint_count: Math.min(
+                              20,
+                              Math.max(1, Number(event.target.value)),
+                            ),
+                          }));
+                          setRun(null);
+                        }}
+                      />
+                    </label>
+                    <label className="area-field">
+                      <span>Possible violation count Y</span>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={alertThresholds.violation_count}
+                        onChange={(event) => {
+                          setAlertThresholds((value) => ({
+                            ...value,
+                            violation_count: Math.min(
+                              10,
+                              Math.max(1, Number(event.target.value)),
+                            ),
+                          }));
+                          setRun(null);
+                        }}
+                      />
+                    </label>
+                    <label className="area-field">
+                      <span>Time window</span>
+                      <select
+                        value={alertThresholds.window_days}
+                        onChange={(event) => {
+                          setAlertThresholds((value) => ({
+                            ...value,
+                            window_days: Number(event.target.value) as
+                              7 | 14 | 30,
+                          }));
+                          setRun(null);
+                        }}
+                      >
+                        <option value={7}>7 days</option>
+                        <option value={14}>14 days</option>
+                        <option value={30}>30 days</option>
+                      </select>
+                    </label>
+                  </div>
+                </fieldset>
+                <label className="area-field">
+                  <span>Your borough or neighborhood</span>
+                  <select
+                    aria-label="Your borough or neighborhood"
+                    value={selectedArea}
+                    onChange={(event) => {
+                      setSelectedArea(event.target.value);
+                      setRun(null);
+                    }}
+                  >
+                    <option value="all">All practice areas</option>
+                    {overview.service_areas.map((area) => (
+                      <option value={area} key={area}>
+                        {area}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    Practice queue: {current.title}. Saved source copy{" "}
+                    <GlossaryTip term="governedSnapshot" />{" "}
+                    {formatDate(current.source_snapshot_date)}.
+                  </small>
+                </label>
+                <AlertPreview
+                  currentScenario={current}
+                  selectedArea={selectedArea}
+                  thresholds={alertThresholds}
+                />
+                <fieldset className="control-group">
+                  <legend>Plan options</legend>
+                  <div className="control-grid">
+                    <label className="area-field">
+                      <span>Audience</span>
+                      <select
+                        value={preferences.audience}
+                        onChange={(event) => {
+                          setPreferences((value) => ({
+                            ...value,
+                            audience: event.target
+                              .value as AssistantPreferences["audience"],
+                          }));
+                          setRun(null);
+                        }}
+                      >
+                        <option value="supervisor">
+                          Front-line supervisor
+                        </option>
+                        <option value="borough_lead">Borough lead</option>
+                        <option value="operations_manager">
+                          Operations manager
+                        </option>
+                      </select>
+                    </label>
+                    <label className="area-field">
+                      <span>Presentation priority</span>
+                      <select
+                        value={preferences.urgency}
+                        onChange={(event) => {
+                          setPreferences((value) => ({
+                            ...value,
+                            urgency: event.target
+                              .value as AssistantPreferences["urgency"],
+                          }));
+                          setRun(null);
+                        }}
+                      >
+                        <option value="routine">Routine</option>
+                        <option value="priority">Priority review</option>
+                        <option value="urgent">Urgent presentation</option>
+                      </select>
+                    </label>
+                    <label className="area-field">
+                      <span>Detail level</span>
+                      <select
+                        value={preferences.detail_level}
+                        onChange={(event) => {
+                          setPreferences((value) => ({
+                            ...value,
+                            detail_level: event.target
+                              .value as AssistantPreferences["detail_level"],
+                          }));
+                          setRun(null);
+                        }}
+                      >
+                        <option value="concise">Concise</option>
+                        <option value="standard">Standard</option>
+                        <option value="detailed">Detailed</option>
+                      </select>
+                    </label>
+                    <label className="area-field">
+                      <span>Planning horizon</span>
+                      <select
+                        value={preferences.planning_horizon_days}
+                        onChange={(event) => {
+                          setPreferences((value) => ({
+                            ...value,
+                            planning_horizon_days: Number(
+                              event.target.value,
+                            ) as 7 | 14 | 30,
+                          }));
+                          setRun(null);
+                        }}
+                      >
+                        <option value={7}>Next 7 days</option>
+                        <option value={14}>Next 14 days</option>
+                        <option value={30}>Next 30 days</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label className="area-field">
+                    <span>Optional focus (180 characters maximum)</span>
+                    <input
+                      type="text"
+                      maxLength={180}
+                      pattern="[A-Za-z0-9 ,.'()/&-]{3,180}"
+                      placeholder="For example: sequence checks for the owner team"
+                      value={preferences.objective ?? ""}
+                      onChange={(event) => {
+                        setPreferences((value) => ({
+                          ...value,
+                          objective: event.target.value || null,
+                        }));
+                        setRun(null);
+                      }}
+                    />
+                    <small>
+                      This is presentation guidance only. It cannot replace the
+                      fixed rules or authorize an action.
+                    </small>
+                  </label>
+                </fieldset>
+                <fieldset className="control-group model-options">
+                  <legend>
+                    AI model mode <GlossaryTip term="modelRouter" />
+                  </legend>
+                  {overview.assistant.model_modes.map((mode) => (
+                    <label className="model-option" key={mode.id}>
+                      <input
+                        type="radio"
+                        name="model-mode"
+                        value={mode.id}
+                        checked={preferences.model_mode === mode.id}
+                        disabled={mode.status === "not_configured"}
+                        onChange={() => {
+                          setPreferences((value) => ({
+                            ...value,
+                            model_mode: mode.id,
+                          }));
+                          setRun(null);
+                        }}
+                      />
+                      <span>
+                        <strong>{mode.display_name}</strong>
+                        <small>{mode.description}</small>
+                        <code>{mode.requested_model}</code>
+                      </span>
+                      <b
+                        className={`model-status model-status--${mode.status}`}
+                      >
+                        {mode.status === "practice"
+                          ? "Practice"
+                          : mode.status === "configured"
+                            ? "Ready"
+                            : "Not configured"}
+                      </b>
+                    </label>
+                  ))}
+                </fieldset>
+                <div className="assistant-explainer">
+                  <strong>What HPD Assistant receives</strong>
+                  <ul>
+                    <li>
+                      Only the made-up example buildings{" "}
+                      <GlossaryTip term="syntheticBuilding" /> that crossed
+                      either alert threshold <GlossaryTip term="threshold" />
+                    </li>
+                    <li>
+                      Strategy count rules <GlossaryTip term="kpi" /> and
+                      records still marked open <GlossaryTip term="open" />
+                    </li>
+                    <li>
+                      Your bounded presentation choices and the official
+                      guidance link
+                    </li>
+                  </ul>
+                  <p>
+                    The model cannot change Strategy counts or take an official
+                    action. A service area <GlossaryTip term="serviceArea" /> is
+                    the smaller borough or neighborhood team that receives the
+                    plan.
+                  </p>
+                </div>
+                <button
+                  className="primary-button"
+                  type="button"
+                  onClick={startReview}
+                  disabled={loading || !current || !hasAlert}
+                >
+                  {loading
+                    ? "HPD Assistant is preparing the plan…"
+                    : "Queue a person-reviewed plan"}
+                </button>
+                {!hasAlert && (
+                  <p className="error">
+                    No selected building crosses the current thresholds. Lower a
+                    count or choose another time window.
+                  </p>
+                )}
+                <p className="practice-reminder">
+                  Practice only. No resident data is shown. No official action
+                  is sent.
+                </p>
+                {error && (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </div>
+            </section>
+
+            {loading && (
+              <section className="working" aria-live="polite">
+                <p className="eyebrow">Review in progress</p>
+                <h2>Checking the saved practice records…</h2>
+                <p>Separating facts, unknowns, and official guidance.</p>
+                <div className="skeleton-grid">
+                  <div className="skeleton" />
+                  <div className="skeleton" />
+                  <div className="skeleton" />
+                </div>
+              </section>
             )}
-            <p className="practice-reminder">
-              Practice only. No resident data is shown. No official action is
-              sent.
-            </p>
-            {error && (
-              <p className="error" role="alert">
-                {error}
-              </p>
+
+            {run && (
+              <Results
+                run={run}
+                selectedArea={selectedArea}
+                pricingSource={overview.assistant.pricing_source}
+              />
             )}
-          </div>
-        </section>
 
-        {loading && (
-          <section className="working" aria-live="polite">
-            <p className="eyebrow">Review in progress</p>
-            <h2>Checking the saved practice records…</h2>
-            <p>Separating facts, unknowns, and official guidance.</p>
-            <div className="skeleton-grid">
-              <div className="skeleton" />
-              <div className="skeleton" />
-              <div className="skeleton" />
-            </div>
-          </section>
+            <GlossarySection />
+
+            <section
+              className="limits"
+              id="limits"
+              aria-labelledby="limits-title"
+            >
+              <div>
+                <p className="eyebrow">Important limits</p>
+                <h2 id="limits-title">
+                  What this demo can and cannot tell you
+                </h2>
+              </div>
+              <ul>
+                {overview.source_limitations.map((limit) => (
+                  <li key={limit}>
+                    <DefinedText text={limit} />
+                  </li>
+                ))}
+              </ul>
+              <details>
+                <summary>How Strategy and HPD Assistant work together</summary>
+                <p>
+                  Strategy Mosaic owns each metric definition, date, and
+                  relationship. HPD Assistant reads those approved values and
+                  official HPD guidance. It does not recalculate the metric from
+                  raw files.
+                </p>
+                <p>
+                  Rule version: <code>{overview.rule_version}</code>. Strategy:{" "}
+                  <code>{overview.strategy_connection}</code>. Microsoft Foundry
+                  connection: <code>{overview.foundry_connection}</code>.
+                </p>
+              </details>
+              <details>
+                <summary>Why every follow-up needs a person</summary>
+                <p>
+                  <DefinedText text={overview.rule_description} />
+                </p>
+                <p>
+                  A recorded date, complaint count, or violation status does not
+                  prove that heat or hot water was restored. Urgent HPD
+                  procedures still apply.
+                </p>
+              </details>
+              <details>
+                <summary>Technical details</summary>
+                <p>
+                  Public NYC files are written to ADLS Gen2. Strategy imports
+                  four current table folders and refreshes them on a schedule.
+                  The app receives a safe process manifest and synthetic
+                  practice records.
+                </p>
+                <p>
+                  Storage account:{" "}
+                  <code>{overview.data_pipeline.storage_account}</code>.
+                  Container: <code>{overview.data_pipeline.container}</code>.
+                  Manifest: <code>{overview.data_pipeline.manifest_path}</code>.
+                </p>
+              </details>
+            </section>
+          </>
+        ) : (
+          <DataPathLab />
         )}
-
-        {run && (
-          <Results
-            run={run}
-            selectedArea={selectedArea}
-            pricingSource={overview.assistant.pricing_source}
-          />
-        )}
-
-        <GlossarySection />
-
-        <section className="limits" id="limits" aria-labelledby="limits-title">
-          <div>
-            <p className="eyebrow">Important limits</p>
-            <h2 id="limits-title">What this demo can and cannot tell you</h2>
-          </div>
-          <ul>
-            {overview.source_limitations.map((limit) => (
-              <li key={limit}>
-                <DefinedText text={limit} />
-              </li>
-            ))}
-          </ul>
-          <details>
-            <summary>How Strategy and HPD Assistant work together</summary>
-            <p>
-              Strategy Mosaic owns each metric definition, date, and
-              relationship. HPD Assistant reads those approved values and
-              official HPD guidance. It does not recalculate the metric from raw
-              files.
-            </p>
-            <p>
-              Rule version: <code>{overview.rule_version}</code>. Strategy:{" "}
-              <code>{overview.strategy_connection}</code>. Microsoft Foundry
-              connection: <code>{overview.foundry_connection}</code>.
-            </p>
-          </details>
-          <details>
-            <summary>Why every follow-up needs a person</summary>
-            <p>
-              <DefinedText text={overview.rule_description} />
-            </p>
-            <p>
-              A recorded date, complaint count, or violation status does not
-              prove that heat or hot water was restored. Urgent HPD procedures
-              still apply.
-            </p>
-          </details>
-          <details>
-            <summary>Technical details</summary>
-            <p>
-              Public NYC files are written to ADLS Gen2. Strategy imports four
-              current table folders and refreshes them on a schedule. The app
-              receives a safe process manifest and synthetic practice records.
-            </p>
-            <p>
-              Storage account:{" "}
-              <code>{overview.data_pipeline.storage_account}</code>. Container:{" "}
-              <code>{overview.data_pipeline.container}</code>. Manifest:{" "}
-              <code>{overview.data_pipeline.manifest_path}</code>.
-            </p>
-          </details>
-        </section>
       </main>
 
       <footer>

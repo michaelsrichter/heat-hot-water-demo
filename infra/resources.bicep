@@ -413,6 +413,10 @@ resource containerApp 'Microsoft.App/containerApps@2024-03-01' = {
               value: 'https://${aiAccount.name}.services.ai.azure.com/api/projects/${aiProject.name}/agents/hpd-review-agent/endpoint/protocols/openai/responses?api-version=v1'
             }
             {
+              name: 'FOUNDRY_STRATEGY_AGENT_ENDPOINT'
+              value: 'https://${aiAccount.name}.services.ai.azure.com/api/projects/${aiProject.name}/agents/hpd-strategy-mcp-reader/endpoint/protocols/openai/responses?api-version=v1'
+            }
+            {
               name: 'FAKE_AI'
               value: '0'
             }

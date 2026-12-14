@@ -1,6 +1,8 @@
 import type {
   AlertThresholds,
   AssistantPreferences,
+  DataPathCatalog,
+  DataPathRaceRun,
   Overview,
   ReviewRun,
 } from "./types";
@@ -19,6 +21,26 @@ async function readJson<T>(response: Response): Promise<T> {
 
 export async function getOverview(): Promise<Overview> {
   return readJson<Overview>(await fetch("/api/overview"));
+}
+
+export async function getDataPathCatalog(): Promise<DataPathCatalog> {
+  return readJson<DataPathCatalog>(await fetch("/api/data-path/catalog"));
+}
+
+export async function runDataPath(
+  questionId: string,
+  sessionId: string,
+): Promise<DataPathRaceRun> {
+  return readJson<DataPathRaceRun>(
+    await fetch("/api/data-path/run", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Demo-Session": sessionId,
+      },
+      body: JSON.stringify({ question_id: questionId }),
+    }),
+  );
 }
 
 export async function runReview(

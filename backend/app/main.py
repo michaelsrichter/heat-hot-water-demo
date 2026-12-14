@@ -9,7 +9,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from .assistant_config import AssistantConfigStore
 from .benchmarks import (
-    create_data_path_runner,
+    create_data_path_race_runner,
     load_catalog,
 )
 from .briefings import create_briefing_provider, foundry_agent_endpoint
@@ -19,7 +19,7 @@ from .models import (
     BuildingAlertSignal,
     BuildingWindowCount,
     DataPathCatalog,
-    DataPathRun,
+    DataPathRaceRun,
     DataPathRunRequest,
     Overview,
     ReviewRequest,
@@ -40,7 +40,7 @@ async def lifespan(app: FastAPI):
     app.state.assistant_config = AssistantConfigStore.load()
     app.state.briefing_provider = create_briefing_provider(app.state.assistant_config)
     app.state.data_path_catalog = load_catalog()
-    app.state.data_path_runner = create_data_path_runner()
+    app.state.data_path_runner = create_data_path_race_runner()
     yield
 
 
@@ -184,10 +184,10 @@ def data_path_catalog(request: Request) -> DataPathCatalog:
     return request.app.state.data_path_catalog
 
 
-@app.post("/api/data-path/run", response_model=DataPathRun)
+@app.post("/api/data-path/run", response_model=DataPathRaceRun)
 def run_data_path(
     payload: DataPathRunRequest, request: Request
-) -> DataPathRun | JSONResponse:
+) -> DataPathRaceRun | JSONResponse:
     session_id = request.headers.get("X-Demo-Session", "")
     if len(session_id) < 24 or len(session_id) > 64:
         raise HTTPException(

@@ -52,6 +52,113 @@ export type AssistantConfiguration = {
   pricing_source: string;
 };
 
+export type BenchmarkColumn = {
+  key: string;
+  label: string;
+  kind: "text" | "number";
+};
+
+export type BenchmarkTable = {
+  columns: BenchmarkColumn[];
+  rows: Array<Record<string, string | number>>;
+};
+
+export type SavedStrategyBenchmark = {
+  mode: "saved";
+  captured_at: string;
+  elapsed_ms_min: number;
+  elapsed_ms_max: number;
+  input_tokens: number;
+  cached_input_tokens: number;
+  output_tokens_min: number;
+  output_tokens_max: number;
+  total_tokens_min: number;
+  total_tokens_max: number;
+  model: string;
+  estimated_cost_usd_min: number;
+  estimated_cost_usd_max: number;
+  tool_call_count: number;
+  query: string;
+  result: BenchmarkTable;
+};
+
+export type SavedAdlsBenchmark = {
+  path: string;
+  description: string;
+  source_bytes: number;
+  source_rows: number;
+  data_tokens_if_sent_to_model: number;
+  result: BenchmarkTable;
+};
+
+export type DataPathQuestion = {
+  id: "borough-totals" | "complaint-deduplication";
+  title: string;
+  question: string;
+  purpose: string;
+  semantic_risk: string;
+  takeaway: string;
+  adls: SavedAdlsBenchmark;
+  strategy: SavedStrategyBenchmark;
+  comparison_key: string;
+};
+
+export type DataPathCatalog = {
+  mode: "live-head-to-head";
+  title: string;
+  lead: string;
+  snapshot_start: string;
+  snapshot_end: string;
+  notice: string;
+  questions: DataPathQuestion[];
+};
+
+export type DataPathRun = {
+  question_id: DataPathQuestion["id"];
+  mode: "live-adls" | "saved-adls";
+  executed_at: string;
+  elapsed_ms: number;
+  path: string;
+  source_bytes: number;
+  source_rows: number;
+  data_tokens_if_sent_to_model: number;
+  result: BenchmarkTable;
+  matches_strategy: boolean;
+  comparison_note: string;
+};
+
+export type LiveStrategyBenchmark = {
+  mode: "live-mcp" | "saved-mcp";
+  executed_at: string;
+  elapsed_ms: number;
+  model: string;
+  input_tokens: number;
+  cached_input_tokens: number;
+  output_tokens: number;
+  reasoning_tokens: number;
+  total_tokens: number;
+  tool_calls: Array<{
+    name: string;
+    kind: "mcp" | "function" | "other";
+    server_label: string | null;
+    status: "completed" | "failed" | "in_progress" | "unknown";
+  }>;
+  estimated_cost_usd: number | null;
+  query: string;
+  result: BenchmarkTable;
+  notice: string;
+};
+
+export type DataPathRaceRun = {
+  question_id: DataPathQuestion["id"];
+  started_at: string;
+  mode: "live-head-to-head" | "saved-replay";
+  adls: DataPathRun;
+  strategy: LiveStrategyBenchmark;
+  matches: boolean;
+  comparison_note: string;
+};
+
 export type PipelineStep = {
   order: number;
   id: string;

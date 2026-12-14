@@ -16,7 +16,7 @@
         <span class="brand-mark" aria-hidden="true">H</span>
         <span>HPD Heat &amp; Hot Water</span>
       </a>
-      <nav aria-label="Documentation navigation"><a href="/">Demo</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/architecture.html">Azure architecture</a><a href="/docs/foundry-integration.html">HPD Assistant integration</a><a href="/docs/strategy-screenshots.html">Strategy views</a><a href="/docs/security-networking.html">Security + networking</a><a href="/docs/azure-ai-costs.html" aria-current="page">Azure + AI costs</a><a href="/docs/code-tour.html">Code tour</a></nav>
+      <nav aria-label="Documentation navigation"><a href="/">Demo</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/data-path-demo-script.html">Data path script</a><a href="/docs/data-path-lab.html">Data Path Lab</a><a href="/docs/architecture.html">Azure architecture</a><a href="/docs/foundry-integration.html">HPD Assistant integration</a><a href="/docs/strategy-screenshots.html">Strategy views</a><a href="/docs/security-networking.html">Security + networking</a><a href="/docs/azure-ai-costs.html" aria-current="page">Azure + AI costs</a><a href="/docs/code-tour.html">Code tour</a></nav>
       <button class="theme-button" type="button" data-theme-toggle aria-label="Use dark mode">
         <span data-theme-label>Dark</span>
       </button>
@@ -127,6 +127,10 @@
 
 <p>The savings comparison reprices the same provider-reported token counts at the fixed GPT-5.4 mini baseline. It is an estimate, not an invoice. If the provider does not identify the inner model or does not return usage, the app labels cost &quot;Unavailable&quot; instead of inventing a number.</p>
 <p>Price source: <a href="https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-openai%E2%80%99s-gpt-5-4-mini-and-gpt-5-4-nano-for-low-latency-ai/4500569">GPT-5.4 mini and nano pricing</a>.</p>
+<h3>Data Path Lab cost</h3>
+<p>The Data Path Lab runs one ADLS read and one read-only Strategy MCP request. The Strategy request is billed as model and tool use. ADLS data-plane reads and Container Apps compute are separate Azure charges.</p>
+<p>The raw-file lane is a saved token estimate. The app does not send the raw file to a model. This avoids a wasteful paid call while still showing why a compact governed result can reduce raw prompt data.</p>
+<p>The lab also shows that a fixed ADLS code query can use no model tokens and be faster than MCP. The Mosaic value is shared metric meaning and a compact governed result, not a guarantee of the lowest latency.</p>
       </section>
     
       <section class="source-section">
@@ -165,8 +169,8 @@
         <strong>For demo purposes only</strong>
         <p>Not an official city service. It does not provide legal or emergency advice.</p>
       </div>
-      <nav aria-label="Footer navigation"><a href="/#limits">Privacy and data limits</a><a href="/#limits">Terms</a><a href="/#glossary">Glossary</a><a href="/docs/architecture.html">How this was built</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="https://learn.microsoft.com/azure/ai-foundry/">Microsoft Foundry</a></nav>
-      <p class="colophon">Last updated 2026-12-08 · local-pending · Heat and Hot Water implementation · Last updated 0 days ago - content current as of that date.</p>
+      <nav aria-label="Footer navigation"><a href="/#limits">Privacy and data limits</a><a href="/#limits">Terms</a><a href="/#glossary">Glossary</a><a href="/docs/architecture.html">How this was built</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/data-path-demo-script.html">Data path script</a><a href="https://learn.microsoft.com/azure/ai-foundry/">Microsoft Foundry</a></nav>
+      <p class="colophon">Last updated 2026-12-14 · local-pending · Heat and Hot Water implementation · Last updated 0 days ago - content current as of that date.</p>
     </footer>
   </body>
 </html>

@@ -2,7 +2,12 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import App from "./App";
-import type { Overview, ReviewRun } from "./types";
+import type {
+  DataPathCatalog,
+  DataPathRaceRun,
+  Overview,
+  ReviewRun,
+} from "./types";
 
 const overview: Overview = {
   mode: "practice",
@@ -332,6 +337,122 @@ const liveReview: ReviewRun = {
   },
 };
 
+const dataPathCatalog: DataPathCatalog = {
+  mode: "live-head-to-head",
+  title: "Compare the data path, not just the answer",
+  lead: "Use one frozen question to compare the work behind each answer.",
+  snapshot_start: "2026-11-01",
+  snapshot_end: "2026-11-24",
+  notice:
+    "Strategy is saved because anonymous visitors cannot complete Strategy OAuth.",
+  questions: [
+    {
+      id: "borough-totals",
+      title: "Which borough has the most records?",
+      question:
+        "Show distinct heat or hot-water complaints and possible violations by borough.",
+      purpose: "Compare compact governed facts with a direct file scan.",
+      semantic_risk:
+        "A natural-language query can choose the wrong borough field.",
+      takeaway:
+        "Strategy reduces data tokens, while direct code can be faster.",
+      comparison_key: "borough",
+      adls: {
+        path: "strategy-buildings/building-review.csv",
+        description: "Read and aggregate the saved building summary in code.",
+        source_bytes: 1581628,
+        source_rows: 10163,
+        data_tokens_if_sent_to_model: 829869,
+        result: {
+          columns: [
+            { key: "borough", label: "Borough", kind: "text" },
+            {
+              key: "distinct_complaints",
+              label: "Separate complaints",
+              kind: "number",
+            },
+          ],
+          rows: [{ borough: "Bronx", distinct_complaints: 10291 }],
+        },
+      },
+      strategy: {
+        mode: "saved",
+        captured_at: "2026-12-14T16:20:00Z",
+        elapsed_ms_min: 17973,
+        elapsed_ms_max: 20278,
+        input_tokens: 2332,
+        cached_input_tokens: 1788,
+        output_tokens_min: 424,
+        output_tokens_max: 503,
+        total_tokens_min: 2756,
+        total_tokens_max: 2835,
+        model: "gpt-5.4-nano-2026-03-17",
+        estimated_cost_usd_min: 0.00067456,
+        estimated_cost_usd_max: 0.00077331,
+        tool_call_count: 2,
+        query:
+          'SELECT "borough (4)__id" FROM "Heat and Hot Water Review Model"',
+        result: {
+          columns: [
+            { key: "borough", label: "Borough", kind: "text" },
+            {
+              key: "distinct_complaints",
+              label: "Separate complaints",
+              kind: "number",
+            },
+          ],
+          rows: [{ borough: "Bronx", distinct_complaints: 10291 }],
+        },
+      },
+    },
+  ],
+};
+
+const dataPathRun: DataPathRaceRun = {
+  question_id: "borough-totals",
+  started_at: "2026-12-14T17:00:00Z",
+  mode: "live-head-to-head",
+  adls: {
+    question_id: "borough-totals",
+    mode: "live-adls",
+    executed_at: "2026-12-14T17:00:00Z",
+    elapsed_ms: 204,
+    path: "strategy-buildings/building-review.csv",
+    source_bytes: 1581628,
+    source_rows: 10163,
+    data_tokens_if_sent_to_model: 829869,
+    result: dataPathCatalog.questions[0].adls.result,
+    matches_strategy: true,
+    comparison_note:
+      "The direct ADLS result matches the saved Strategy answer.",
+  },
+  strategy: {
+    mode: "live-mcp",
+    executed_at: "2026-12-14T17:00:00Z",
+    elapsed_ms: 17973,
+    model: "gpt-5.4-nano-2026-03-17",
+    input_tokens: 2332,
+    cached_input_tokens: 1788,
+    output_tokens: 424,
+    reasoning_tokens: 197,
+    total_tokens: 2756,
+    tool_calls: [
+      {
+        name: "query",
+        kind: "mcp",
+        server_label: "strategy_mosaic",
+        status: "completed",
+      },
+    ],
+    estimated_cost_usd: 0.00067456,
+    query: dataPathCatalog.questions[0].strategy.query,
+    result: dataPathCatalog.questions[0].strategy.result,
+    notice: "Live Strategy query.",
+  },
+  matches: true,
+  comparison_note: "Both live paths returned the same governed answer.",
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
   sessionStorage.clear();
@@ -487,6 +608,52 @@ test("shows a usable load error instead of a false practice result", async () =>
   expect(
     screen.queryByText("Next steps for all practice areas"),
   ).not.toBeInTheDocument();
+});
+
+test("switches to the Data Path Lab and verifies an exact result", async () => {
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify(overview), { status: 200 }),
+    )
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify(dataPathCatalog), { status: 200 }),
+    )
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify(dataPathRun), { status: 200 }),
+    );
+
+  render(<App />);
+  await screen.findByRole("heading", {
+    name: "Turn heat and hot-water complaints into clear next actions.",
+  });
+  await userEvent.click(screen.getByRole("button", { name: /Data Path Lab/i }));
+
+  expect(
+    await screen.findByRole("heading", {
+      name: "Compare the data path, not just the answer",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", { name: "Read ADLS with managed identity" }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole("heading", {
+      name: "Ask for governed facts through MCP",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("297× less data than the raw CSV prompt"),
+  ).toBeInTheDocument();
+
+  await userEvent.click(
+    screen.getByRole("button", { name: "Race both paths live" }),
+  );
+
+  expect(await screen.findByText("Exact match")).toBeInTheDocument();
+  expect(screen.getByText("Latest live ADLS answer")).toBeInTheDocument();
+  expect(
+    screen.getByText("Both live paths returned the same governed answer."),
+  ).toBeInTheDocument();
 });
 
 test("labels a saved live MCP discovery check without presenting it as live", async () => {

@@ -1,6 +1,8 @@
 import csv
 import json
 import os
+import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from io import StringIO
@@ -8,16 +10,65 @@ from pathlib import Path
 from time import perf_counter
 from typing import Protocol
 
+import httpx
 from azure.core.exceptions import AzureError
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobClient
 
-from .models import DataPathCatalog, DataPathQuestion, DataPathRun
+from .assistant_config import AssistantConfigStore
+from .models import (
+    AssistantToolCall,
+    DataPathCatalog,
+    DataPathQuestion,
+    DataPathRaceRun,
+    DataPathRun,
+    LiveStrategyBenchmark,
+)
 
 
 class DataPathRunner(Protocol):
     def run(self, question: DataPathQuestion) -> DataPathRun:
         raise NotImplementedError
+
+
+class StrategyDataPathRunner(Protocol):
+    def run(self, question: DataPathQuestion) -> LiveStrategyBenchmark:
+        raise NotImplementedError
+
+
+@dataclass
+class DataPathRaceRunner:
+    adls: DataPathRunner
+    strategy: StrategyDataPathRunner
+
+    def run(self, question: DataPathQuestion) -> DataPathRaceRun:
+        started_at = datetime.now(UTC).isoformat()
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            adls_future = executor.submit(self.adls.run, question)
+            strategy_future = executor.submit(self.strategy.run, question)
+            adls = adls_future.result()
+            strategy = strategy_future.result()
+        matches = (
+            adls.matches_strategy
+            and _result_matches(adls.result, strategy.result, question.id)
+        )
+        live = adls.mode == "live-adls" and strategy.mode == "live-mcp"
+        return DataPathRaceRun(
+            question_id=question.id,
+            started_at=started_at,
+            mode="live-head-to-head" if live else "saved-replay",
+            adls=adls,
+            strategy=strategy,
+            matches=matches,
+            comparison_note=(
+                "Both live paths returned the same governed answer."
+                if matches and live
+                else "The saved replay matches the checked Strategy answer."
+                if matches
+                else "The two paths returned different answers. "
+                "This run is not valid for a savings claim."
+            ),
+        )
 
 
 def catalog_path() -> Path:
@@ -65,14 +116,115 @@ class SavedDataPathRunner:
         )
 
 
-def create_data_path_runner() -> DataPathRunner:
+@dataclass
+class LiveStrategyDataPathRunner:
+    endpoint: str
+    credential: DefaultAzureCredential
+    client: httpx.Client
+    config: AssistantConfigStore
+
+    def run(self, question: DataPathQuestion) -> LiveStrategyBenchmark:
+        started = perf_counter()
+        try:
+            response = self.client.post(
+                self.endpoint,
+                headers={"Authorization": f"Bearer {self._token()}"},
+                json={
+                    "input": (
+                        "Use live Strategy MCP only. Do not substitute a snapshot. "
+                        f"Execute this exact read-only query:\n{question.strategy.query}\n"
+                        "Return the query result as a compact table. Never change "
+                        "the selected dimensions or metrics."
+                    ),
+                    "stream": False,
+                },
+            )
+            response.raise_for_status()
+        except httpx.HTTPError as error:
+            raise RuntimeError(
+                "The live Strategy MCP query could not finish. "
+                "Check the Foundry agent and OAuth connection, then try again."
+            ) from error
+        payload = response.json()
+        elapsed_ms = (perf_counter() - started) * 1000
+        return _live_strategy_result(
+            question, payload, elapsed_ms, self.config
+        )
+
+    def _token(self) -> str:
+        return self.credential.get_token("https://ai.azure.com/.default").token
+
+
+@dataclass
+class SavedStrategyDataPathRunner:
+    def run(self, question: DataPathQuestion) -> LiveStrategyBenchmark:
+        saved = question.strategy
+        average_output = round(
+            (saved.output_tokens_min + saved.output_tokens_max) / 2
+        )
+        average_total = round((saved.total_tokens_min + saved.total_tokens_max) / 2)
+        return LiveStrategyBenchmark(
+            mode="saved-mcp",
+            executed_at=saved.captured_at,
+            elapsed_ms=round(
+                (saved.elapsed_ms_min + saved.elapsed_ms_max) / 2, 1
+            ),
+            model=saved.model,
+            input_tokens=saved.input_tokens,
+            cached_input_tokens=saved.cached_input_tokens,
+            output_tokens=average_output,
+            reasoning_tokens=0,
+            total_tokens=average_total,
+            tool_calls=[
+                AssistantToolCall(
+                    name="query",
+                    kind="mcp",
+                    server_label="strategy_mosaic",
+                    status="completed",
+                )
+            ],
+            estimated_cost_usd=round(
+                (
+                    saved.estimated_cost_usd_min
+                    + saved.estimated_cost_usd_max
+                )
+                / 2,
+                8,
+            ),
+            query=saved.query,
+            result=saved.result,
+            notice=(
+                "Saved Strategy MCP result. Run the Azure deployment to execute "
+                "both paths live."
+            ),
+        )
+
+
+def create_data_path_race_runner() -> DataPathRaceRunner:
     catalog = load_catalog()
     account_url = os.getenv("ADLS_ACCOUNT_URL")
+    strategy_endpoint = os.getenv("FOUNDRY_STRATEGY_AGENT_ENDPOINT")
     if not account_url:
-        return SavedDataPathRunner(catalog)
-    return AdlsDataPathRunner(
-        account_url=account_url,
-        container=os.environ["ADLS_CONTAINER"],
+        adls_runner: DataPathRunner = SavedDataPathRunner(catalog)
+    else:
+        adls_runner = AdlsDataPathRunner(
+            account_url=account_url,
+            container=os.environ["ADLS_CONTAINER"],
+        )
+    if not strategy_endpoint:
+        strategy_runner: StrategyDataPathRunner = SavedStrategyDataPathRunner()
+    else:
+        strategy_runner = LiveStrategyDataPathRunner(
+            endpoint=strategy_endpoint,
+            credential=DefaultAzureCredential(
+                exclude_interactive_browser_credential=True
+            ),
+            client=httpx.Client(timeout=60),
+            config=AssistantConfigStore.load(),
+        )
+    return DataPathRaceRunner(
+        adls=adls_runner,
+        strategy=strategy_runner,
     )
 
 
@@ -196,6 +348,22 @@ def _matches_strategy(question: DataPathQuestion, result) -> bool:
     return _comparison_values(result) == _comparison_values(question.strategy.result)
 
 
+def _result_matches(left, right, question_id: str) -> bool:
+    if question_id == "complaint-deduplication":
+        def distinct(result) -> int | None:
+            return next(
+                (
+                    int(row["count"])
+                    for row in result.rows
+                    if row.get("measure") == "Separate complaints"
+                ),
+                None,
+            )
+
+        return distinct(left) == distinct(right)
+    return _comparison_values(left) == _comparison_values(right)
+
+
 def _comparison_values(result) -> list[tuple]:
     if not result.rows:
         return []
@@ -209,3 +377,169 @@ def _comparison_values(result) -> list[tuple]:
         )
         comparable.append((row.get(key), values))
     return sorted(comparable, key=lambda item: str(item[0]))
+
+
+def _live_strategy_result(
+    question: DataPathQuestion,
+    payload: dict,
+    elapsed_ms: float,
+    config: AssistantConfigStore,
+) -> LiveStrategyBenchmark:
+    output = payload.get("output")
+    if not isinstance(output, list):
+        raise RuntimeError("The live Strategy agent returned no tool output.")
+    query_output = None
+    calls: list[AssistantToolCall] = []
+    for item in output:
+        if not isinstance(item, dict) or not str(item.get("type", "")).startswith(
+            "mcp_"
+        ):
+            continue
+        item_type = str(item["type"])
+        name = item.get("name") or (
+            "list_tools" if item_type == "mcp_list_tools" else item_type
+        )
+        status = item.get("status")
+        calls.append(
+            AssistantToolCall(
+                name=str(name),
+                kind="mcp",
+                server_label=(
+                    str(item["server_label"])
+                    if item.get("server_label")
+                    else "strategy_mosaic"
+                ),
+                status=(
+                    status
+                    if status in {"completed", "failed", "in_progress"}
+                    else "unknown"
+                ),
+            )
+        )
+        if item.get("name") == "query" and item.get("status") == "completed":
+            query_output = item.get("output")
+    if not isinstance(query_output, str) or not query_output.strip():
+        raise RuntimeError(
+            "The live Strategy agent completed without a usable MCP query result."
+        )
+    result = _parse_strategy_table(question, query_output)
+    usage = payload.get("usage") if isinstance(payload.get("usage"), dict) else {}
+    input_tokens = _nonnegative_int(usage.get("input_tokens"))
+    output_tokens = _nonnegative_int(usage.get("output_tokens"))
+    if input_tokens is None or output_tokens is None:
+        raise RuntimeError("The live Strategy agent returned incomplete token usage.")
+    cached_tokens = _nested_nonnegative_int(usage, "input_tokens_details", "cached_tokens")
+    reasoning_tokens = _nested_nonnegative_int(
+        usage, "output_tokens_details", "reasoning_tokens"
+    )
+    total_tokens = (
+        _nonnegative_int(usage.get("total_tokens"))
+        or input_tokens + output_tokens
+    )
+    response_model = payload.get("model")
+    model = (
+        response_model
+        if isinstance(response_model, str)
+        else question.strategy.model
+    )
+    return LiveStrategyBenchmark(
+        mode="live-mcp",
+        executed_at=datetime.now(UTC).isoformat(),
+        elapsed_ms=round(elapsed_ms, 1),
+        model=model,
+        input_tokens=input_tokens,
+        cached_input_tokens=cached_tokens,
+        output_tokens=output_tokens,
+        reasoning_tokens=reasoning_tokens,
+        total_tokens=total_tokens,
+        tool_calls=calls,
+        estimated_cost_usd=_estimated_cost(
+            config, model, input_tokens, cached_tokens, output_tokens
+        ),
+        query=question.strategy.query,
+        result=result,
+        notice="Live Strategy Mosaic MCP query completed during this comparison.",
+    )
+
+
+def _parse_strategy_table(question: DataPathQuestion, output: str):
+    lines = [line.strip() for line in output.splitlines() if line.strip().startswith("|")]
+    if len(lines) < 3:
+        raise RuntimeError("The live Strategy MCP result was not a readable table.")
+    headers = [value.strip().lower() for value in lines[0].strip("|").split("|")]
+    parsed: list[dict[str, str | int]] = []
+    for line in lines[2:]:
+        cells = [value.strip() for value in line.strip("|").split("|")]
+        if len(cells) != len(headers):
+            continue
+        parsed.append(dict(zip(headers, cells, strict=True)))
+    if question.id == "borough-totals":
+        rows = [
+            {
+                "borough": _value(row, "borough").title(),
+                "distinct_complaints": _integer(row, "distinct complaints"),
+                "candidate_violations": _integer(
+                    row, "candidate violation count"
+                ),
+            }
+            for row in parsed
+        ]
+    else:
+        rows = [
+            {
+                "measure": "Separate complaints",
+                "count": _integer(row, "distinct complaints"),
+            }
+            for row in parsed
+        ]
+    if not rows:
+        raise RuntimeError("The live Strategy MCP result contained no answer rows.")
+    return question.strategy.result.model_copy(update={"rows": rows})
+
+
+def _value(row: dict[str, str | int], key: str) -> str:
+    for actual, value in row.items():
+        if key in actual:
+            return str(value)
+    raise RuntimeError(f"The live Strategy MCP result omitted {key}.")
+
+
+def _integer(row: dict[str, str | int], key: str) -> int:
+    value = _value(row, key)
+    compact = re.sub(r"[^\d-]", "", value)
+    if not compact:
+        raise RuntimeError(f"The live Strategy MCP result has no number for {key}.")
+    return int(compact)
+
+
+def _nonnegative_int(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
+
+
+def _nested_nonnegative_int(
+    usage: dict, parent: str, key: str
+) -> int:
+    details = usage.get(parent)
+    value = _nonnegative_int(details.get(key)) if isinstance(details, dict) else None
+    return value or 0
+
+
+def _estimated_cost(
+    config: AssistantConfigStore,
+    model: str,
+    input_tokens: int,
+    cached_tokens: int,
+    output_tokens: int,
+) -> float | None:
+    pricing = config.pricing(model)
+    if not pricing:
+        return None
+    cached = min(cached_tokens, input_tokens)
+    return round(
+        (input_tokens - cached)
+        / 1_000_000
+        * pricing.inputPerMillion
+        + cached / 1_000_000 * pricing.cachedInputPerMillion
+        + output_tokens / 1_000_000 * pricing.outputPerMillion,
+        8,
+    )

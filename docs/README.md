@@ -26,6 +26,8 @@ source files:
 | [Azure architecture](/docs/architecture.html) | data path, Azure services, and Strategy boundary |
 | [HPD Assistant integration](/docs/foundry-integration.html) | hosted plan and verified live Strategy MCP refresh path |
 | [Strategy interface views](/docs/strategy-screenshots.html) | model, dashboard, and refresh rebuilds |
+| [Live Data Path Lab](/docs/data-path-lab.html) | live ADLS-versus-Mosaic query comparison |
+| [Data Path Lab script](/docs/data-path-demo-script.html) | five-minute presentation guide |
 | [Security and networking](/docs/security-networking.html) | identity, data, secrets, and known network gaps |
 | [Azure and AI costs](/docs/azure-ai-costs.html) | current cost drivers and scale measures |
 | [Code tour](/docs/code-tour.html) | source-extracted request and HPD Assistant response path |

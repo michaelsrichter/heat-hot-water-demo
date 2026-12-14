@@ -8,6 +8,10 @@ HPD Assistant. Microsoft Foundry runs the assistant and helps a person plan.**
 This demo is not about replacing a housing worker. It is about helping that
 worker start faster with clear facts and a useful plan.
 
+This script covers the current **Practice review** experience. To show the
+live ADLS-versus-Strategy comparison, use the
+[Data Path Lab script](data-path-demo-script.md).
+
 ## What the four names mean
 
 Use these plain definitions:

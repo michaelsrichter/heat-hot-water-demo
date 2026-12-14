@@ -3,7 +3,8 @@ from io import StringIO
 
 from fastapi.testclient import TestClient
 
-from app.benchmarks import _build_run, load_catalog
+from app.assistant_config import AssistantConfigStore
+from app.benchmarks import _build_run, _live_strategy_result, load_catalog
 from app.main import app
 
 
@@ -18,7 +19,7 @@ def _csv_text(rows: list[dict[str, object]]) -> bytes:
 def test_benchmark_catalog_matches_the_saved_strategy_snapshot() -> None:
     catalog = load_catalog()
 
-    assert catalog.mode == "saved-strategy-live-adls"
+    assert catalog.mode == "live-head-to-head"
     assert catalog.snapshot_end == "2026-11-24"
     assert [question.id for question in catalog.questions] == [
         "borough-totals",
@@ -95,5 +96,56 @@ def test_saved_data_path_route_is_bounded_and_labeled() -> None:
     assert catalog.status_code == 200
     assert len(catalog.json()["questions"]) == 2
     assert run.status_code == 200
-    assert run.json()["mode"] == "saved-adls"
-    assert run.json()["matches_strategy"] is True
+    assert run.json()["mode"] == "saved-replay"
+    assert run.json()["adls"]["mode"] == "saved-adls"
+    assert run.json()["strategy"]["mode"] == "saved-mcp"
+    assert run.json()["matches"] is True
+
+
+def test_live_strategy_result_uses_the_mcp_query_output() -> None:
+    question = load_catalog().questions[0]
+    payload = {
+        "model": "gpt-5.4-nano-2026-03-17",
+        "usage": {
+            "input_tokens": 2332,
+            "input_tokens_details": {"cached_tokens": 1788},
+            "output_tokens": 424,
+            "output_tokens_details": {"reasoning_tokens": 197},
+            "total_tokens": 2756,
+        },
+        "output": [
+            {
+                "type": "mcp_list_tools",
+                "server_label": "strategy_mosaic",
+            },
+            {
+                "type": "mcp_call",
+                "name": "query",
+                "server_label": "strategy_mosaic",
+                "status": "completed",
+                "output": (
+                    "| Borough | Distinct Complaints | Candidate Violation Count |\n"
+                    "| --- | ---: | ---: |\n"
+                    "| BRONX | 10,291 | 1,875 |\n"
+                    "| BROOKLYN | 8,860 | 1,086 |\n"
+                    "| MANHATTAN | 7,650 | 1,080 |\n"
+                    "| QUEENS | 4,139 | 375 |\n"
+                    "| STATEN ISLAND | 249 | 42 |"
+                ),
+            },
+        ],
+    }
+
+    result = _live_strategy_result(
+        question, payload, 17973, AssistantConfigStore.load()
+    )
+
+    assert result.mode == "live-mcp"
+    assert result.total_tokens == 2756
+    assert result.estimated_cost_usd == 0.00067456
+    assert len(result.tool_calls) == 2
+    assert result.result.rows[0] == {
+        "borough": "Bronx",
+        "distinct_complaints": 10291,
+        "candidate_violations": 1875,
+    }

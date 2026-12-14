@@ -334,7 +334,7 @@ class DataPathQuestion(BaseModel):
 
 
 class DataPathCatalog(BaseModel):
-    mode: Literal["saved-strategy-live-adls"]
+    mode: Literal["live-head-to-head"]
     title: str
     lead: str
     snapshot_start: str
@@ -358,6 +358,33 @@ class DataPathRun(BaseModel):
     data_tokens_if_sent_to_model: int = Field(ge=0)
     result: BenchmarkTable
     matches_strategy: bool
+    comparison_note: str
+
+
+class LiveStrategyBenchmark(BaseModel):
+    mode: Literal["live-mcp", "saved-mcp"]
+    executed_at: str
+    elapsed_ms: float = Field(ge=0)
+    model: str
+    input_tokens: int = Field(ge=0)
+    cached_input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    reasoning_tokens: int = Field(ge=0)
+    total_tokens: int = Field(ge=0)
+    tool_calls: list[AssistantToolCall]
+    estimated_cost_usd: float | None = Field(default=None, ge=0)
+    query: str
+    result: BenchmarkTable
+    notice: str
+
+
+class DataPathRaceRun(BaseModel):
+    question_id: Literal["borough-totals", "complaint-deduplication"]
+    started_at: str
+    mode: Literal["live-head-to-head", "saved-replay"]
+    adls: DataPathRun
+    strategy: LiveStrategyBenchmark
+    matches: bool
     comparison_note: str
 
 

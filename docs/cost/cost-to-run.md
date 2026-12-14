@@ -44,3 +44,17 @@ not identify the inner model or does not return usage, the app labels cost
 
 Price source: [GPT-5.4 mini and nano pricing](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/introducing-openai%E2%80%99s-gpt-5-4-mini-and-gpt-5-4-nano-for-low-latency-ai/4500569).
 
+## Data Path Lab cost
+
+The Data Path Lab runs one ADLS read and one read-only Strategy MCP request.
+The Strategy request is billed as model and tool use. ADLS data-plane reads and
+Container Apps compute are separate Azure charges.
+
+The raw-file lane is a saved token estimate. The app does not send the raw
+file to a model. This avoids a wasteful paid call while still showing why a
+compact governed result can reduce raw prompt data.
+
+The lab also shows that a fixed ADLS code query can use no model tokens and be
+faster than MCP. The Mosaic value is shared metric meaning and a compact
+governed result, not a guarantee of the lowest latency.
+

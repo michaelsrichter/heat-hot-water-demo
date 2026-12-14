@@ -53,6 +53,108 @@
       ]
     },
     {
+      "slug": "data-path-demo-script",
+      "title": "Live Data Path Lab script",
+      "navLabel": "Data path script",
+      "eyebrow": "A five-minute live head-to-head",
+      "lead": "Run the same frozen question against ADLS and Strategy Mosaic at the same time. Compare exact answers, time, token use, tools, and cost.",
+      "sources": [
+        "data-path-demo-script.md"
+      ],
+      "facts": [
+        {
+          "label": "Race start",
+          "value": "One click",
+          "detail": "The API starts the ADLS and Strategy paths together."
+        },
+        {
+          "label": "Accuracy",
+          "value": "Exact check",
+          "detail": "The page does not claim savings until returned rows match."
+        },
+        {
+          "label": "Mosaic benefit",
+          "value": "Governed + compact",
+          "detail": "Shared metric meaning and far less raw data sent toward a model."
+        },
+        {
+          "label": "Honest limit",
+          "value": "No universal winner",
+          "detail": "A narrow ADLS code query can still be faster."
+        }
+      ],
+      "flow": [
+        "Choose one frozen question",
+        "Explain direct ADLS, raw-file, and Mosaic lanes",
+        "Start both live paths",
+        "Compare time and token work",
+        "Require an exact answer match",
+        "Close with the governed-model value"
+      ],
+      "callout": "Say this: direct ADLS can be faster; Mosaic is the shared governed answer that reduces raw data and repeated metric logic.",
+      "links": [
+        {
+          "label": "Open Data Path Lab",
+          "href": "/"
+        },
+        {
+          "label": "Technical comparison",
+          "href": "/docs/data-path-lab.html"
+        }
+      ]
+    },
+    {
+      "slug": "data-path-lab",
+      "title": "Live data path comparison",
+      "navLabel": "Data Path Lab",
+      "eyebrow": "ADLS and Strategy Mosaic",
+      "lead": "The browser starts two read-only queries for one frozen question. The API compares the real results before it reports a match, time, token, or cost benefit.",
+      "sources": [
+        "data-path-lab.md"
+      ],
+      "facts": [
+        {
+          "label": "Direct route",
+          "value": "ADLS CSV",
+          "detail": "Managed Identity reads only the selected, allowlisted file."
+        },
+        {
+          "label": "Governed route",
+          "value": "Mosaic MCP",
+          "detail": "Foundry invokes the read-only Strategy query agent."
+        },
+        {
+          "label": "Returned evidence",
+          "value": "Parsed tool output",
+          "detail": "The comparison uses query rows, not model prose."
+        },
+        {
+          "label": "Public limit",
+          "value": "Canned IDs only",
+          "detail": "Visitors cannot submit file paths, SQL, or arbitrary prompts."
+        }
+      ],
+      "flow": [
+        "Accept one saved question ID",
+        "Read one ADLS file with the app identity",
+        "Call the Strategy prompt agent",
+        "Parse the completed MCP query rows",
+        "Compare both exact answers",
+        "Return safe timing, tokens, cost, and rows"
+      ],
+      "callout": "This lab measures both paths. It does not claim that Mosaic always has lower latency.",
+      "links": [
+        {
+          "label": "Data Path Lab script",
+          "href": "/docs/data-path-demo-script.html"
+        },
+        {
+          "label": "Strategy MCP setup",
+          "href": "/docs/foundry-integration.html"
+        }
+      ]
+    },
+    {
       "slug": "architecture",
       "title": "Azure architecture",
       "navLabel": "Azure architecture",

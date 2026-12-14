@@ -1,10 +1,10 @@
 {
-  "mode": "saved-strategy-live-adls",
+  "mode": "live-head-to-head",
   "title": "Compare the data path, not just the answer",
-  "lead": "Run two saved business questions. ADLS reads the saved file with managed identity. Strategy Mosaic returns the same governed answer through MCP. The lab shows the work behind each path.",
+  "lead": "Race two live data paths with the same business question. ADLS reads the saved file with managed identity. Strategy Mosaic runs a live read-only MCP query. The lab checks the exact answer and shows the work behind each path.",
   "snapshot_start": "2026-11-01",
   "snapshot_end": "2026-11-24",
-  "notice": "Strategy is a saved operator-run result because anonymous visitors cannot complete Strategy OAuth. ADLS is a live managed-identity query when the demo runs in Azure. Both paths must match the same frozen snapshot.",
+  "notice": "In Azure, one click starts both paths at the same time. The live Strategy route uses the configured read-only prompt agent and its Strategy OAuth connection. Local preview uses saved results only when the Azure endpoints are not configured. The exact result check must pass before the page claims savings.",
   "questions": [
     {
       "id": "borough-totals",

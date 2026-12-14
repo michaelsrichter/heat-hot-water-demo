@@ -73,6 +73,37 @@ paths:
           description: A threshold or bounded presentation option is invalid
         "429":
           description: Review limit reached
+  /api/data-path/catalog:
+    get:
+      summary: List the two canned ADLS-versus-Strategy questions and saved results
+      responses:
+        "200":
+          description: Data Path Lab catalog
+  /api/data-path/run:
+    post:
+      summary: Start the ADLS and Strategy MCP paths for one canned question
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question_id]
+              properties:
+                question_id:
+                  type: string
+                  enum: [borough-totals, complaint-deduplication]
+      responses:
+        "200":
+          description: Live head-to-head or clearly labeled saved replay
+        "400":
+          description: Missing browser session
+        "404":
+          description: Unknown canned question
+        "429":
+          description: Data path limit reached
+        "503":
+          description: ADLS or Strategy MCP could not complete
   /health:
     get:
       summary: Read the explicit Practice health state
