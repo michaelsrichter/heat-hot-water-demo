@@ -1,9 +1,11 @@
+import csv
 import json
 import logging
 import os
 import time
 import uuid
 from collections.abc import AsyncIterator
+from io import StringIO
 from typing import Any
 
 from fastapi import FastAPI
@@ -366,6 +368,7 @@ def _response_payload(result: dict[str, Any]) -> dict[str, Any]:
             "requested_model": result.get("requested_model"),
             "response_model": response_model,
             "tool_calls": result.get("tool_calls", []),
+            "data_path": result.get("data_path"),
         },
     }
 
@@ -426,8 +429,56 @@ def readiness() -> dict[str, str]:
 @app.post("/responses")
 async def create_response(request: dict[str, Any]) -> Any:
     request_text = _extract_text(request.get("input"))
-    mode, deployment = _selected_model(request)
     metadata = request.get("metadata")
+    benchmark_question = (
+        metadata.get("hpd_data_path_question")
+        if isinstance(metadata, dict)
+        else None
+    )
+    if benchmark_question in {"borough-totals", "complaint-deduplication"}:
+        try:
+            benchmark = _run_adls_benchmark(benchmark_question)
+            result = {
+                "text": json.dumps(benchmark, sort_keys=True),
+                "mode": "adls-benchmark",
+                "requested_model": "none",
+                "response_model": None,
+                "usage": None,
+                "tool_calls": [
+                    {
+                        "type": "function_call",
+                        "name": "query_adls_snapshot",
+                        "server_label": "azure-data-lake",
+                        "status": "completed",
+                    }
+                ],
+                "data_path": benchmark,
+            }
+        except RuntimeError as error:
+            logger.exception("The live ADLS benchmark failed.")
+            result = {
+                "text": json.dumps(
+                    {"error": str(error), "question_id": benchmark_question},
+                    sort_keys=True,
+                ),
+                "mode": "adls-benchmark",
+                "requested_model": "none",
+                "response_model": None,
+                "usage": None,
+                "tool_calls": [
+                    {
+                        "type": "function_call",
+                        "name": "query_adls_snapshot",
+                        "server_label": "azure-data-lake",
+                        "status": "failed",
+                    }
+                ],
+                "data_path": None,
+            }
+        payload = _response_payload(result)
+        return payload
+
+    mode, deployment = _selected_model(request)
     use_strategy_mcp_value = (
         metadata.get("hpd_use_strategy_mcp") if isinstance(metadata, dict) else None
     )
@@ -460,6 +511,97 @@ async def create_response(request: dict[str, Any]) -> Any:
             media_type="text/event-stream",
         )
     return payload
+
+
+def _run_adls_benchmark(question_id: str) -> dict[str, Any]:
+    from azure.core.exceptions import AzureError
+    from azure.identity import DefaultAzureCredential
+    from azure.storage.blob import BlobClient
+
+    account_url = os.getenv("ADLS_ACCOUNT_URL")
+    container = os.getenv("ADLS_CONTAINER")
+    if not account_url or not container:
+        raise RuntimeError("The hosted ADLS benchmark is not configured.")
+    paths = {
+        "borough-totals": "strategy-buildings/building-review.csv",
+        "complaint-deduplication": "strategy-complaints/complaint-problems.csv",
+    }
+    path = paths[question_id]
+    started = time.perf_counter()
+    client = BlobClient(
+        account_url=account_url,
+        container_name=container,
+        blob_name=path,
+        credential=DefaultAzureCredential(
+            exclude_interactive_browser_credential=True
+        ),
+    )
+    try:
+        source = client.download_blob().readall()
+        rows = list(csv.DictReader(StringIO(source.decode("utf-8"))))
+    except (AzureError, UnicodeDecodeError, csv.Error) as error:
+        raise RuntimeError(
+            "The hosted agent could not read the approved ADLS benchmark file."
+        ) from error
+    if question_id == "borough-totals":
+        totals: dict[str, dict[str, int]] = {}
+        required = {"borough", "distinct_complaints", "candidate_violation_count"}
+        if rows and not required.issubset(rows[0]):
+            raise RuntimeError("The ADLS building summary has missing columns.")
+        for row in rows:
+            borough = row["borough"].strip().title()
+            current = totals.setdefault(
+                borough, {"distinct_complaints": 0, "candidate_violations": 0}
+            )
+            current["distinct_complaints"] += int(
+                row["distinct_complaints"] or 0
+            )
+            current["candidate_violations"] += int(
+                row["candidate_violation_count"] or 0
+            )
+        columns = [
+            {"key": "borough", "label": "Borough", "kind": "text"},
+            {
+                "key": "distinct_complaints",
+                "label": "Separate complaints",
+                "kind": "number",
+            },
+            {
+                "key": "candidate_violations",
+                "label": "Possible violations",
+                "kind": "number",
+            },
+        ]
+        result_rows = [
+            {"borough": borough, **values}
+            for borough, values in sorted(totals.items())
+            if borough
+        ]
+    else:
+        if rows and "complaint_id" not in rows[0]:
+            raise RuntimeError("The ADLS complaint file is missing the complaint ID.")
+        count = len({row["complaint_id"] for row in rows if row["complaint_id"]})
+        columns = [
+            {"key": "measure", "label": "Measure", "kind": "text"},
+            {"key": "count", "label": "Count", "kind": "number"},
+        ]
+        result_rows = [
+            {"measure": "Raw problem rows", "count": len(rows)},
+            {"measure": "Separate complaints", "count": count},
+            {
+                "measure": "Repeated detail rows removed",
+                "count": len(rows) - count,
+            },
+        ]
+    return {
+        "question_id": question_id,
+        "mode": "live-adls",
+        "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+        "path": path,
+        "source_bytes": len(source),
+        "source_rows": len(rows),
+        "result": {"columns": columns, "rows": result_rows},
+    }
 
 
 if __name__ == "__main__":

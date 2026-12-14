@@ -18,6 +18,7 @@ from azure.storage.blob import BlobClient
 from .assistant_config import AssistantConfigStore
 from .models import (
     AssistantToolCall,
+    BenchmarkTable,
     DataPathCatalog,
     DataPathQuestion,
     DataPathRaceRun,
@@ -91,6 +92,73 @@ class AdlsDataPathRunner:
         source = _download_csv(self.account_url, self.container, question.adls.path)
         elapsed_ms = (perf_counter() - started) * 1000
         return _build_run(question, source, elapsed_ms, "live-adls")
+
+
+@dataclass
+class FoundryAdlsDataPathRunner:
+    endpoint: str
+    credential: DefaultAzureCredential
+    client: httpx.Client
+
+    def run(self, question: DataPathQuestion) -> DataPathRun:
+        started = perf_counter()
+        try:
+            response = self.client.post(
+                self.endpoint,
+                headers={"Authorization": f"Bearer {self._token()}"},
+                json={
+                    "input": (
+                        "Run the approved ADLS benchmark query for "
+                        f"{question.id}. Return the bounded aggregate only."
+                    ),
+                    "metadata": {"hpd_data_path_question": question.id},
+                    "stream": False,
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, ValueError, AzureError) as error:
+            raise RuntimeError(
+                "The hosted ADLS query could not finish. Check the Foundry "
+                "agent and its Storage Blob Data Reader role."
+            ) from error
+        elapsed_ms = (perf_counter() - started) * 1000
+        details = payload.get("hpd_assistant")
+        data_path = details.get("data_path") if isinstance(details, dict) else None
+        if not isinstance(data_path, dict):
+            raise RuntimeError(
+                "The hosted ADLS agent did not return a usable aggregate."
+            )
+        source_bytes = _nonnegative_int(data_path.get("source_bytes"))
+        source_rows = _nonnegative_int(data_path.get("source_rows"))
+        if source_bytes is None or source_rows is None:
+            raise RuntimeError("The hosted ADLS agent returned incomplete metrics.")
+        result = BenchmarkTable.model_validate(data_path.get("result"))
+        tokens = question.adls.data_tokens_if_sent_to_model
+        if question.adls.source_bytes:
+            tokens = round(tokens * source_bytes / question.adls.source_bytes)
+        matches = _matches_strategy(question, result)
+        return DataPathRun(
+            question_id=question.id,
+            mode="live-adls",
+            executed_at=datetime.now(UTC).isoformat(),
+            elapsed_ms=round(elapsed_ms, 1),
+            path=str(data_path.get("path") or question.adls.path),
+            source_bytes=source_bytes,
+            source_rows=source_rows,
+            data_tokens_if_sent_to_model=max(tokens, 0),
+            result=result,
+            matches_strategy=matches,
+            comparison_note=(
+                "The hosted live ADLS result matches the saved Strategy answer."
+                if matches
+                else "The hosted live ADLS result differs from the saved Strategy "
+                "answer. Do not use this run to claim that the paths agree."
+            ),
+        )
+
+    def _token(self) -> str:
+        return self.credential.get_token("https://ai.azure.com/.default").token
 
 
 @dataclass
@@ -206,6 +274,14 @@ def create_data_path_race_runner() -> DataPathRaceRunner:
     strategy_endpoint = os.getenv("FOUNDRY_STRATEGY_AGENT_ENDPOINT")
     if not account_url:
         adls_runner: DataPathRunner = SavedDataPathRunner(catalog)
+    elif foundry_adls_endpoint := os.getenv("FOUNDRY_AGENT_ENDPOINT"):
+        adls_runner = FoundryAdlsDataPathRunner(
+            endpoint=foundry_adls_endpoint,
+            credential=DefaultAzureCredential(
+                exclude_interactive_browser_credential=True
+            ),
+            client=httpx.Client(timeout=60),
+        )
     else:
         adls_runner = AdlsDataPathRunner(
             account_url=account_url,

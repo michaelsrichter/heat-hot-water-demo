@@ -73,9 +73,9 @@ The public deployment uses Microsoft Entra managed identity. The storage
 account does not allow shared-key authentication. Any external Strategy
 connector must be configured and governed outside the public repository.
 
-The current Storage account has a public data-plane endpoint so the Container
-App and Strategy connector can read it. Anonymous Blob access and shared-key
-authentication stay disabled. Access still requires a role-based Microsoft
-Entra identity. Private Link remains a documented hardening gap for a
-production release.
+The current Storage account keeps public network access disabled. The Container
+App does not read the raw file directly. It invokes the Foundry hosted agent,
+which reads the two allowlisted files through the Azure trusted-service path
+and a Storage Blob Data Reader role. The post-deploy hook grants that role.
+Anonymous Blob access and shared-key authentication stay disabled.
 

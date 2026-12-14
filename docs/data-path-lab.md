@@ -3,7 +3,8 @@
 The Data Path Lab runs two read-only paths for the same saved business
 question:
 
-1. The app queries an Azure Data Lake Storage (ADLS) CSV with Managed Identity.
+1. The app asks the Foundry hosted agent to query an Azure Data Lake Storage
+   (ADLS) CSV with its Managed Identity.
 2. The app invokes a read-only Microsoft Foundry prompt agent. The agent uses
    Strategy Model Context Protocol (MCP) to query the Mosaic model.
 
@@ -75,8 +76,9 @@ public-data download with an older Strategy snapshot.
 ## Security and authorization
 
 The public browser never receives a storage account key or a Strategy token.
-The Container App identity reads the two allowlisted ADLS files. The Foundry
-agent endpoint uses its configured read-only Strategy MCP connection.
+The Container App calls the hosted ADLS benchmark endpoint. That agent identity
+reads the two allowlisted ADLS files with Storage Blob Data Reader. The Strategy
+prompt agent uses its configured read-only Strategy MCP connection.
 
 The race endpoint is bounded:
 

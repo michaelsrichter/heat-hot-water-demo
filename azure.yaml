@@ -22,6 +22,17 @@ hooks:
       run: infra/hooks/preprovision.ps1
       interactive: false
       continueOnError: false
+  postdeploy:
+    posix:
+      shell: sh
+      run: infra/hooks/postdeploy.sh
+      interactive: false
+      continueOnError: false
+    windows:
+      shell: pwsh
+      run: infra/hooks/postdeploy.ps1
+      interactive: false
+      continueOnError: false
 
 services:
   app:
@@ -83,6 +94,10 @@ services:
         value: strategy-mosaic-mcp
       - name: AZURE_OPENAI_API_VERSION
         value: "2025-04-01-preview"
+      - name: ADLS_ACCOUNT_URL
+        value: "${ADLS_ACCOUNT_URL}"
+      - name: ADLS_CONTAINER
+        value: "${ADLS_CONTAINER}"
     protocols:
       - protocol: responses
         version: 1.0.0

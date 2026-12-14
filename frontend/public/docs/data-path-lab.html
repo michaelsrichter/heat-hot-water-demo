@@ -119,7 +119,9 @@
         <div class="source-section__label">Canonical source: <code>data-path-lab.md</code></div>
         <h2>Live data path comparison</h2>
 <p>The Data Path Lab runs two read-only paths for the same saved business question:</p>
-<ol><li>The app queries an Azure Data Lake Storage (ADLS) CSV with Managed Identity.</li><li>The app invokes a read-only Microsoft Foundry prompt agent. The agent uses</li></ol>
+<ol><li>The app asks the Foundry hosted agent to query an Azure Data Lake Storage</li></ol>
+<p>(ADLS) CSV with its Managed Identity.</p>
+<ol><li>The app invokes a read-only Microsoft Foundry prompt agent. The agent uses</li></ol>
 <p>Strategy Model Context Protocol (MCP) to query the Mosaic model.</p>
 <p>The two paths start at the same time. The API compares the returned answer before it reports a match.</p>
 <h3>Why compare three lanes</h3>
@@ -150,7 +152,7 @@
 <p>The comparison uses the snapshot dated 2026-11-24. Both routes must answer that same snapshot. A live query against a newer Strategy source or a newer ADLS file is not a valid comparison.</p>
 <p>NYC Open Data can change. For that reason, the demo does not compare a new public-data download with an older Strategy snapshot.</p>
 <h3>Security and authorization</h3>
-<p>The public browser never receives a storage account key or a Strategy token. The Container App identity reads the two allowlisted ADLS files. The Foundry agent endpoint uses its configured read-only Strategy MCP connection.</p>
+<p>The public browser never receives a storage account key or a Strategy token. The Container App calls the hosted ADLS benchmark endpoint. That agent identity reads the two allowlisted ADLS files with Storage Blob Data Reader. The Strategy prompt agent uses its configured read-only Strategy MCP connection.</p>
 <p>The race endpoint is bounded:</p>
 <ul><li>only two canned question IDs are accepted;</li><li>each browser session receives a short rate limit;</li><li>no arbitrary file path, SQL, or prompt is accepted;</li><li>raw CSV text and MCP secrets are not returned to the browser; and</li><li>errors are shown as errors, not as a false saved success.</li></ul>
 <h3>Interpreting the results</h3>

@@ -214,9 +214,11 @@ azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session &
 <p>The deployed demo calls <code>hpd-review-agent</code> through <code>FOUNDRY_AGENT_ENDPOINT</code>. Local tests use the deterministic Practice provider. That mode is visible in the user interface and never pretends to be a live model response.</p>
 <p>The agent is deployed as an active hosted agent version and the public app is authorized with the Foundry Agent Consumer role. The agent identity has the separate Cognitive Services OpenAI User role needed to call the model.</p>
 <h3>ADLS controls</h3>
-<ul><li>Hierarchical namespace is enabled.</li><li>Anonymous blob access is disabled.</li><li>Shared storage key access is disabled.</li><li>The data-plane endpoint is public for the demo so the Container App and</li></ul>
-<p>external Strategy connector can read it with authorized identities.</p>
-<ul><li>Private Link remains a documented hardening gap for a production release.</li><li>The app and developer receive Storage Blob Data Contributor only where they</li></ul>
+<ul><li>Hierarchical namespace is enabled.</li><li>Anonymous blob access is disabled.</li><li>Shared storage key access is disabled.</li><li>Public network access stays disabled.</li><li>The Container App reaches ADLS through the Foundry hosted-agent runtime, not</li></ul>
+<p>directly from the browser or public app container.</p>
+<ul><li>The hosted-agent identity receives Storage Blob Data Reader for the approved</li></ul>
+<p>benchmark files.</p>
+<ul><li>The app and developer receive Storage Blob Data Contributor only where they</li></ul>
 <p>need to write.</p>
 <ul><li>External Strategy connector credentials are configured outside the repository.</li></ul>
       </section>

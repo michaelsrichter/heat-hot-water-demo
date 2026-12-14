@@ -37,9 +37,11 @@ separate Cognitive Services OpenAI User role needed to call the model.
 - Hierarchical namespace is enabled.
 - Anonymous blob access is disabled.
 - Shared storage key access is disabled.
-- The data-plane endpoint is public for the demo so the Container App and
-  external Strategy connector can read it with authorized identities.
-- Private Link remains a documented hardening gap for a production release.
+- Public network access stays disabled.
+- The Container App reaches ADLS through the Foundry hosted-agent runtime, not
+  directly from the browser or public app container.
+- The hosted-agent identity receives Storage Blob Data Reader for the approved
+  benchmark files.
 - The app and developer receive Storage Blob Data Contributor only where they
   need to write.
 - External Strategy connector credentials are configured outside the repository.

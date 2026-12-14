@@ -4,7 +4,12 @@ from io import StringIO
 from fastapi.testclient import TestClient
 
 from app.assistant_config import AssistantConfigStore
-from app.benchmarks import _build_run, _live_strategy_result, load_catalog
+from app.benchmarks import (
+    FoundryAdlsDataPathRunner,
+    _build_run,
+    _live_strategy_result,
+    load_catalog,
+)
 from app.main import app
 
 
@@ -149,3 +154,62 @@ def test_live_strategy_result_uses_the_mcp_query_output() -> None:
         "distinct_complaints": 10291,
         "candidate_violations": 1875,
     }
+
+
+def test_hosted_adls_runner_returns_only_the_bounded_aggregate() -> None:
+    class Credential:
+        @staticmethod
+        def get_token(scope: str):
+            assert scope == "https://ai.azure.com/.default"
+            return type("Token", (), {"token": "test-token"})()
+
+    class Response:
+        def raise_for_status(self) -> None:
+            return None
+
+        @staticmethod
+        def json() -> dict:
+            return {
+                "hpd_assistant": {
+                    "data_path": {
+                        "path": "strategy-buildings/building-review.csv",
+                        "source_bytes": 1581628,
+                        "source_rows": 10163,
+                        "result": {
+                            "columns": [
+                                {"key": "borough", "label": "Borough", "kind": "text"},
+                                {
+                                    "key": "distinct_complaints",
+                                    "label": "Separate complaints",
+                                    "kind": "number",
+                                },
+                                {
+                                    "key": "candidate_violations",
+                                    "label": "Possible violations",
+                                    "kind": "number",
+                                },
+                            ],
+                            "rows": load_catalog().questions[0].strategy.result.rows,
+                        },
+                    }
+                }
+            }
+
+    class Client:
+        @staticmethod
+        def post(url: str, **kwargs):
+            assert url == "https://foundry.example/responses"
+            assert kwargs["json"]["metadata"]["hpd_data_path_question"] == "borough-totals"
+            return Response()
+
+    runner = FoundryAdlsDataPathRunner(
+        endpoint="https://foundry.example/responses",
+        credential=Credential(),
+        client=Client(),
+    )
+
+    result = runner.run(load_catalog().questions[0])
+
+    assert result.mode == "live-adls"
+    assert result.source_rows == 10163
+    assert result.matches_strategy is True

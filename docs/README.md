@@ -66,7 +66,7 @@ defaults (see `docs/adr/`) and update the status as the real app diverges.
 | Alias + GUID, no PII | — | N/A until the app has state |
 | "Demo only" indicator | ✅ | Visible above the fold and in the footer |
 | `/docs` single source of truth | ✅ | This folder |
-| Private Link | ⚠️ | ADLS uses authenticated public data-plane access so the Container App and Strategy can run the live data path. Anonymous access and shared-key access stay disabled; add Private Link before a hardened production release |
+| Private Link | ⚠️ | ADLS remains network-isolated. The Foundry hosted agent uses the Azure trusted-service path and a read-only role for the live race; finish explicit private-endpoint controls before a hardened production release |
 | Rate limiting | ⚠️ | Local in-memory Practice limit exists; shared production storage is required |
 | CI coverage gates (BE ≥ 70% / FE ≥ 60%) | ✅ | Backend and frontend thresholds are enforced in the test configuration |
 | Budget alerts in Bicep | ✅ | `Microsoft.Consumption/budgets` in `infra/resources.bicep` |
