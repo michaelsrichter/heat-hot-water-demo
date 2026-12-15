@@ -52,6 +52,11 @@ operator and the public app's Managed Identity. On 14 December 2026, the
 - `get_semantics`; and
 - `query`.
 
+The live Data Path Lab request is now intentionally narrower. Because it pins
+the verified Strategy query and object names, that prompt agent uses
+`get_projects`, `get_models`, and one `query` call. It does not call
+`get_semantics` for the benchmark.
+
 The signed-in Strategy user now sees:
 
 - project: `microsoft`;
@@ -75,7 +80,7 @@ From the repository root:
 
 ```powershell
 $env:AZURE_DEV_USER_AGENT = "microsoft_foundry_skill"
-azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session "Use live Strategy MCP only. Confirm project microsoft and model Heat and Hot Water Review Model. Call get_semantics once, then run one query for SUM(""distinct complaints (1)"") and SUM(""candidate violation count (1)"") grouped by borough. Return exact MCP values and the source snapshot timestamp."
+azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session "Use live Strategy MCP only. Confirm project microsoft and model Heat and Hot Water Review Model. Do not call get_semantics. Run this prevalidated query once: SELECT ""borough (4)__id"" AS ""Borough"", SUM(""distinct complaints (1)"") AS ""Distinct Complaints"", SUM(""candidate violation count (1)"") AS ""Candidate Violation Count"" FROM ""microsoft"".""Heat and Hot Water Review Model"" GROUP BY ""borough (4)__id"" ORDER BY ""Borough"" LIMIT 10. Return exact MCP values and the source snapshot timestamp."
 ```
 
 A successful response returns five borough rows from the `microsoft` project.

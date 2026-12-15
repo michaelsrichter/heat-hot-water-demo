@@ -733,8 +733,8 @@ def _nonnegative_int(value: object) -&gt; int | None:
 <p>The router cost uses the actual response model&#39;s configured Standard Global rate. It compares the same provider-reported tokens with the fixed GPT-5.4 mini baseline. Reasoning tokens are part of output tokens and are not charged twice.</p>
 <h3>How Strategy MCP is used</h3>
 <p>The Data Path Lab uses a direct live path:</p>
-<ol><li>The app&#39;s Managed Identity calls the <code>hpd-strategy-mcp-reader</code> prompt agent.</li><li>The agent calls <code>get_projects</code>,</li></ol>
-<p><code>get_models</code>, <code>get_semantics</code>, and <code>query</code>.</p>
+<ol><li>The app&#39;s Managed Identity calls the <code>hpd-strategy-mcp-reader</code> prompt agent.</li><li>The agent confirms the project and model with <code>get_projects</code> and <code>get_models</code>,</li></ol>
+<p>then calls the prevalidated <code>query</code> exactly once.</p>
 <ol><li>The API parses the completed <code>query</code> tool output. It does not trust prose.</li><li>The API compares that table with the hosted agent&#39;s ADLS aggregate.</li><li>The page says <strong>Exact match</strong> only when both parsed tables agree.</li></ol>
 <p>The main review dashboard still uses the governed manifest. Its open-work and 311 values stay labeled as saved metrics until the Mosaic model exposes approved versions.</p>
 <h3>7. The rest of the data path</h3>

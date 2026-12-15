@@ -190,6 +190,50 @@ def test_strategy_stream_reports_observed_tool_lifecycle_only() -> None:
     assert all("private tool output" not in event["label"] for event in progress)
 
 
+def test_live_strategy_request_pins_the_prevalidated_tool_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    request_body: dict[str, object] = {}
+
+    class Credential:
+        @staticmethod
+        def get_token(scope: str):
+            assert scope == "https://ai.azure.com/.default"
+            return type("Token", (), {"token": "test-token"})()
+
+    class Response:
+        @staticmethod
+        def raise_for_status() -> None:
+            return None
+
+        @staticmethod
+        def json() -> dict:
+            return {}
+
+    class Client:
+        @staticmethod
+        def post(url: str, **kwargs):
+            assert url == "https://foundry.example/responses"
+            request_body.update(kwargs["json"])
+            return Response()
+
+    monkeypatch.setattr(
+        "app.benchmarks._live_strategy_result",
+        lambda *args: "result",
+    )
+    runner = LiveStrategyDataPathRunner(
+        endpoint="https://foundry.example/responses",
+        credential=Credential(),
+        client=Client(),
+        config=AssistantConfigStore.load(),
+    )
+
+    assert runner.run(load_catalog().questions[0]) == "result"
+    prompt = str(request_body["input"])
+    assert "do not call get_semantics or get_mosaic_models" in prompt
+    assert "Call query exactly once" in prompt
+
+
 def test_live_strategy_result_uses_the_mcp_query_output() -> None:
     question = load_catalog().questions[0]
     payload = {

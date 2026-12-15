@@ -337,9 +337,12 @@ class LiveStrategyDataPathRunner:
         request_body = {
             "input": (
                 "Use live Strategy MCP only. Do not substitute a snapshot. "
+                "The exact query and semantic object names below are "
+                "prevalidated for this benchmark. Discover the projects and "
+                "models, but do not call get_semantics or get_mosaic_models. "
                 f"Execute this exact read-only query:\n{question.strategy.query}\n"
-                "Return the query result as a compact table. Never change "
-                "the selected dimensions or metrics."
+                "Call query exactly once. Return the query result as a compact "
+                "table. Never change the selected dimensions or metrics."
             ),
             "stream": progress is not None,
         }

@@ -162,6 +162,7 @@
 <h3>Foundry connection status</h3>
 <p>The <code>strategy-mosaic-mcp</code> connection and <code>strategy-tools</code> toolbox are created in the managed-network Foundry project. OAuth consent is complete for the operator and the public app&#39;s Managed Identity. On 14 December 2026, the <code>hpd-strategy-mcp-reader:1</code> prompt agent called read-only MCP tools:</p>
 <ul><li><code>get_projects</code>;</li><li><code>get_models</code>;</li><li><code>get_semantics</code>; and</li><li><code>query</code>.</li></ul>
+<p>The live Data Path Lab request is now intentionally narrower. Because it pins the verified Strategy query and object names, that prompt agent uses <code>get_projects</code>, <code>get_models</code>, and one <code>query</code> call. It does not call <code>get_semantics</code> for the benchmark.</p>
 <p>The signed-in Strategy user now sees:</p>
 <ul><li>project: <code>microsoft</code>;</li><li>model: <code>Heat and Hot Water Review Model</code>;</li><li>project: <code>Strategy Showcase</code>;</li><li>model: <code>Retail Orders Sales Performance Model (global)</code>.</li></ul>
 <p>The <code>microsoft</code> project exposes two governed metrics for the Heat model:</p>
@@ -175,7 +176,7 @@
         <strong>Source example</strong>
       </figcaption>
       <pre tabindex="0" aria-label="Source example"><code data-language="powershell">$env:AZURE_DEV_USER_AGENT = &quot;microsoft_foundry_skill&quot;
-azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session &quot;Use live Strategy MCP only. Confirm project microsoft and model Heat and Hot Water Review Model. Call get_semantics once, then run one query for SUM(&quot;&quot;distinct complaints (1)&quot;&quot;) and SUM(&quot;&quot;candidate violation count (1)&quot;&quot;) grouped by borough. Return exact MCP values and the source snapshot timestamp.&quot;</code></pre>
+azd ai agent invoke hpd-strategy-mcp-reader --protocol responses --new-session &quot;Use live Strategy MCP only. Confirm project microsoft and model Heat and Hot Water Review Model. Do not call get_semantics. Run this prevalidated query once: SELECT &quot;&quot;borough (4)__id&quot;&quot; AS &quot;&quot;Borough&quot;&quot;, SUM(&quot;&quot;distinct complaints (1)&quot;&quot;) AS &quot;&quot;Distinct Complaints&quot;&quot;, SUM(&quot;&quot;candidate violation count (1)&quot;&quot;) AS &quot;&quot;Candidate Violation Count&quot;&quot; FROM &quot;&quot;microsoft&quot;&quot;.&quot;&quot;Heat and Hot Water Review Model&quot;&quot; GROUP BY &quot;&quot;borough (4)__id&quot;&quot; ORDER BY &quot;&quot;Borough&quot;&quot; LIMIT 10. Return exact MCP values and the source snapshot timestamp.&quot;</code></pre>
     </figure>
 <p>A successful response returns five borough rows from the <code>microsoft</code> project. On 7 December 2026, the query returned the following totals:</p>
 

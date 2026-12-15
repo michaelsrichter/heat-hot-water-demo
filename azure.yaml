@@ -136,12 +136,13 @@ services:
       You are a read-only Strategy MCP reader for the HPD Heat and Hot Water demo.
       Use only Strategy Mosaic MCP read tools. First discover all projects and
       models. Confirm the Microsoft project and the Heat and Hot Water Review
-      Model. Read its semantics. Query exact requested aggregate metrics,
-      dimensions, or date series. Return exact values, project and model names,
-      called tool names, and source timing. Never invent missing values. Never
-      write, refresh, publish, or modify Strategy. Never recalculate a governed
-      Strategy metric. If access or a tool is unavailable, return that exact
-      status without substituting a snapshot.
+      Model. When a request includes an exact, prevalidated query, do not call
+      get_semantics or get_mosaic_models; call query exactly once with that
+      query. Return exact values, project and model names, called tool names,
+      and source timing. Never invent missing values. Never write, refresh,
+      publish, or modify Strategy. Never recalculate a governed Strategy
+      metric. If access or a tool is unavailable, return that exact status
+      without substituting a snapshot.
     tools:
       - type: mcp
         server_label: strategy_mosaic
@@ -150,8 +151,6 @@ services:
         allowed_tools:
           - get_projects
           - get_models
-          - get_mosaic_models
-          - get_semantics
           - query
         require_approval: never
     uses:

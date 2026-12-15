@@ -124,8 +124,8 @@ baseline. Reasoning tokens are part of output tokens and are not charged twice.
 The Data Path Lab uses a direct live path:
 
 1. The app's Managed Identity calls the `hpd-strategy-mcp-reader` prompt agent.
-2. The agent calls `get_projects`,
-   `get_models`, `get_semantics`, and `query`.
+2. The agent confirms the project and model with `get_projects` and `get_models`,
+   then calls the prevalidated `query` exactly once.
 3. The API parses the completed `query` tool output. It does not trust prose.
 4. The API compares that table with the hosted agent's ADLS aggregate.
 5. The page says **Exact match** only when both parsed tables agree.
