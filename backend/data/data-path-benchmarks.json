@@ -1,10 +1,10 @@
 {
   "mode": "live-head-to-head",
-  "title": "Compare the data path, not just the answer",
-  "lead": "Race two live data paths with the same business question. ADLS reads the saved file with managed identity. Strategy Mosaic runs a live read-only MCP query. The lab checks the exact answer and shows the work behind each path.",
+  "title": "Prove the Mosaic model saves model tokens",
+  "lead": "Run the same governed question against the ADLS control table and the live Strategy Mosaic model. The demo proves that Mosaic returns the same answer with dramatically less model input, while showing the agent's real tool sequence as it works.",
   "snapshot_start": "2026-11-01",
   "snapshot_end": "2026-11-24",
-  "notice": "In Azure, one click starts both paths at the same time. The live Strategy route uses the configured read-only prompt agent and its Strategy OAuth connection. Local preview uses saved results only when the Azure endpoints are not configured. The exact result check must pass before the page claims savings.",
+  "notice": "In Azure, one click starts the ADLS accuracy control and the live Mosaic query together. The page streams safe agent activity, including real Strategy MCP tool starts and completions. The exact-answer check must pass before the page claims token savings.",
   "questions": [
     {
       "id": "borough-totals",
@@ -12,7 +12,7 @@
       "question": "Show distinct heat or hot-water complaints and possible violation records by borough.",
       "purpose": "Compare a compact governed answer with a direct scan of the building summary.",
       "semantic_risk": "A natural-language query can choose the wrong borough field. This demo pins the exact Strategy object names.",
-      "takeaway": "The Mosaic answer carries far fewer tokens, but a direct code query can still be faster because it does not call an AI tool chain.",
+      "takeaway": "Mosaic carries one compact governed answer into the model. The ADLS lane remains a control for the exact values, not a competing story.",
       "comparison_key": "borough",
       "adls": {
         "path": "strategy-buildings/building-review.csv",
@@ -73,7 +73,7 @@
       "question": "Count raw problem rows, separate complaints, and repeated detail rows.",
       "purpose": "Show why Strategy's semantic measure must count complaint IDs instead of raw CSV rows.",
       "semantic_risk": "One complaint can have more than one problem row. Counting rows makes the complaint total too high.",
-      "takeaway": "ADLS keeps the source detail. Strategy protects the business meaning by returning the approved distinct-complaint count.",
+      "takeaway": "ADLS keeps the source detail for validation. Mosaic protects the business meaning and moves only the approved distinct-complaint count into the AI request.",
       "comparison_key": "separate complaints",
       "adls": {
         "path": "strategy-complaints/complaint-problems.csv",

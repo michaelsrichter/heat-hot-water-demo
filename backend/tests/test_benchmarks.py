@@ -1,4 +1,5 @@
 import csv
+import json
 from io import StringIO
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.assistant_config import AssistantConfigStore
 from app.benchmarks import (
     FoundryAdlsDataPathRunner,
+    LiveStrategyDataPathRunner,
     _build_run,
     _live_strategy_result,
     load_catalog,
@@ -106,6 +108,86 @@ def test_saved_data_path_route_is_bounded_and_labeled() -> None:
     assert run.json()["adls"]["mode"] == "saved-adls"
     assert run.json()["strategy"]["mode"] == "saved-mcp"
     assert run.json()["matches"] is True
+
+
+def test_streamed_data_path_route_reports_progress_and_result() -> None:
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/data-path/run/stream",
+            json={"question_id": "borough-totals"},
+            headers={"X-Demo-Session": "b" * 32},
+        )
+
+    events = [
+        json.loads(line)
+        for line in response.text.splitlines()
+        if line.strip()
+    ]
+    progress = [event for event in events if event["type"] == "progress"]
+    result = next(event for event in events if event["type"] == "result")
+
+    assert response.status_code == 200
+    assert progress[0]["stage"] == "race.started"
+    assert any(event["stage"] == "adls.started" for event in progress)
+    assert any(event["stage"] == "mosaic.completed" for event in progress)
+    assert all("SELECT" not in event["label"] for event in progress)
+    assert result["result"]["matches"] is True
+
+
+def test_strategy_stream_reports_observed_tool_lifecycle_only() -> None:
+    class Response:
+        @staticmethod
+        def iter_lines():
+            final = {
+                "model": "gpt-5.4-nano-2026-03-17",
+                "usage": {
+                    "input_tokens": 200,
+                    "output_tokens": 20,
+                    "total_tokens": 220,
+                },
+                "output": [],
+            }
+            lines = [
+                {"type": "response.created"},
+                {
+                    "type": "response.output_item.added",
+                    "item": {"type": "mcp_list_tools"},
+                },
+                {
+                    "type": "response.output_item.done",
+                    "item": {"type": "mcp_list_tools"},
+                },
+                {
+                    "type": "response.output_item.added",
+                    "item": {"type": "mcp_call", "name": "get_projects"},
+                },
+                {
+                    "type": "response.output_item.done",
+                    "item": {
+                        "type": "mcp_call",
+                        "name": "get_projects",
+                        "output": "private tool output",
+                    },
+                },
+                {
+                    "type": "response.output_item.added",
+                    "item": {"type": "message"},
+                },
+                {"type": "response.completed", "response": final},
+            ]
+            return [
+                *(f"data: {json.dumps(line)}" for line in lines),
+                "data: [DONE]",
+            ]
+
+    progress: list[dict[str, object]] = []
+    result = LiveStrategyDataPathRunner._read_stream(
+        Response(), progress.append
+    )
+
+    assert result["model"] == "gpt-5.4-nano-2026-03-17"
+    assert [event["tool"] for event in progress].count("get_projects") == 2
+    assert all("private tool output" not in event["label"] for event in progress)
 
 
 def test_live_strategy_result_uses_the_mcp_query_output() -> None:

@@ -1,7 +1,8 @@
-# Live data path comparison
+# Live Mosaic token-saving proof
 
-The Data Path Lab runs two read-only paths for the same saved business
-question:
+The Data Path Lab proves that Strategy Mosaic can answer a business question
+without sending the raw source file into a model. It runs two read-only calls
+for the same saved question:
 
 1. The app asks the Foundry hosted agent to query an Azure Data Lake Storage
    (ADLS) CSV with its Managed Identity.
@@ -11,21 +12,22 @@ question:
 The two paths start at the same time. The API compares the returned answer
 before it reports a match.
 
-## Why compare three lanes
+## What the three views prove
 
-The public lab shows three useful cases:
+The public lab keeps one clear focus: Mosaic token savings. The other two
+views make the comparison fair and measurable.
 
-| Lane | What happens | Main benefit | Main tradeoff |
-|---|---|---|---|
-| Direct ADLS code | The app reads a fixed CSV and applies a short aggregation in code | It can be very fast and uses no model tokens | The application must own every join and count rule |
-| Raw file to model | A teaching baseline shows the token volume if the CSV text were sent to the model | It is simple to explain | It is wasteful, may exceed the model context window, and asks AI to rediscover business rules |
-| Strategy Mosaic via MCP | A prompt agent calls the read-only Mosaic query and returns the governed result | The answer is compact and uses shared metric definitions | Tool discovery, model reasoning, and remote calls add time and tokens |
+| View | What happens | What it proves |
+|---|---|---|
+| Direct ADLS code | The app reads a fixed CSV and calculates the control answer | The live Mosaic result is correct |
+| Raw file to model | A teaching baseline estimates the tokens if the whole CSV entered the prompt | How much raw data Mosaic keeps out of the model |
+| Strategy Mosaic via MCP | The agent uses approved read-only tools and returns the governed result | The same answer needs far fewer tokens and one shared meaning |
 
-The lab is not a promise that one route always wins. A fixed code query can be
-faster than an MCP tool call. The Mosaic value is one governed meaning plus a
-small result for every AI tool that uses it.
+Direct ADLS code may finish faster for one fixed calculation. The lab does not
+claim otherwise. Its main result is the lower token volume, plus the shared
+definitions that every AI tool gets from Mosaic.
 
-## What the live race measures
+## What the live proof measures
 
 For the ADLS path, the API records:
 
@@ -47,6 +49,12 @@ For the Strategy path, the API records:
 
 The API does not trust the model's prose for the comparison. It reads the
 completed `query` tool output and parses that table.
+
+While the request is running, the browser receives safe events from the actual
+Foundry response stream. It shows when the agent starts, when it discovers
+allowed tools, which MCP tool is running, when each tool completes, and when
+the compact answer is ready. It does not show prompts, hidden model reasoning,
+tool arguments, or raw tool output.
 
 ## Accuracy gate
 
@@ -96,13 +104,13 @@ The race endpoint is bounded:
 
 ## Interpreting the results
 
-The strongest Mosaic result in this lab is the token-volume difference from
-the raw-file baseline. A direct code route may be faster. A Mosaic route is
-most valuable when many AI tools must use the same approved definition without
-each tool rewriting the joins and rules.
+The strongest Mosaic result is the token-volume difference from the raw-file
+baseline. A direct code route may be faster for one owned calculation. Mosaic
+is valuable because many AI tools can use the same approved definition
+without each tool sending raw records or rewriting the joins and rules.
 
-In short:
+In short, the demo shows:
 
-- use direct ADLS code for a fixed, owned aggregation;
-- do not send a raw CSV to a model when a compact query is available; and
-- use Strategy Mosaic when governed meaning must travel across tools.
+- ADLS provides the exact control answer;
+- raw CSV text is the wasteful token baseline; and
+- Strategy Mosaic supplies the compact, governed answer that reduces token work.

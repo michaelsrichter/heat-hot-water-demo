@@ -2,6 +2,7 @@ import csv
 import json
 import os
 import re
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -26,14 +27,24 @@ from .models import (
     LiveStrategyBenchmark,
 )
 
+DataPathProgressEmitter = Callable[[dict[str, object]], None]
+
 
 class DataPathRunner(Protocol):
-    def run(self, question: DataPathQuestion) -> DataPathRun:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> DataPathRun:
         raise NotImplementedError
 
 
 class StrategyDataPathRunner(Protocol):
-    def run(self, question: DataPathQuestion) -> LiveStrategyBenchmark:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> LiveStrategyBenchmark:
         raise NotImplementedError
 
 
@@ -42,11 +53,113 @@ class DataPathRaceRunner:
     adls: DataPathRunner
     strategy: StrategyDataPathRunner
 
-    def run(self, question: DataPathQuestion) -> DataPathRaceRun:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> DataPathRaceRun:
         started_at = datetime.now(UTC).isoformat()
+        started = perf_counter()
+
+        def emit(
+            lane: str,
+            stage: str,
+            label: str,
+            status: str,
+            tool: str | None = None,
+        ) -> None:
+            if progress is None:
+                return
+            progress(
+                {
+                    "type": "progress",
+                    "lane": lane,
+                    "stage": stage,
+                    "label": label,
+                    "status": status,
+                    "tool": tool,
+                    "elapsed_ms": round((perf_counter() - started) * 1000, 1),
+                }
+            )
+
+        def emit_internal(event: dict[str, object]) -> None:
+            if progress is None:
+                return
+            progress(
+                event
+                | {
+                    "elapsed_ms": round(
+                        (perf_counter() - started) * 1000,
+                        1,
+                    )
+                }
+            )
+
+        def run_adls() -> DataPathRun:
+            emit(
+                "adls",
+                "adls.started",
+                "Reading the approved ADLS control table.",
+                "started",
+            )
+            try:
+                result = self.adls.run(
+                    question,
+                    emit_internal if progress is not None else None,
+                )
+            except RuntimeError:
+                emit(
+                    "adls",
+                    "adls.failed",
+                    "The ADLS control query failed.",
+                    "failed",
+                )
+                raise
+            emit(
+                "adls",
+                "adls.completed",
+                "The ADLS control answer is ready.",
+                "completed",
+            )
+            return result
+
+        def run_strategy() -> LiveStrategyBenchmark:
+            emit(
+                "mosaic",
+                "mosaic.started",
+                "Starting the read-only Strategy Mosaic agent.",
+                "started",
+            )
+            try:
+                result = self.strategy.run(
+                    question,
+                    emit_internal if progress is not None else None,
+                )
+            except RuntimeError:
+                emit(
+                    "mosaic",
+                    "mosaic.failed",
+                    "The Strategy Mosaic agent could not finish.",
+                    "failed",
+                )
+                raise
+            emit(
+                "mosaic",
+                "mosaic.completed",
+                "The compact governed answer is ready.",
+                "completed",
+            )
+            return result
+
+        emit(
+            "race",
+            "race.started",
+            "The app sent both live requests for the same saved question.",
+            "started",
+        )
         with ThreadPoolExecutor(max_workers=2) as executor:
-            adls_future = executor.submit(self.adls.run, question)
-            strategy_future = executor.submit(self.strategy.run, question)
+            adls_future = executor.submit(run_adls)
+            strategy_future = executor.submit(run_strategy)
             adls = adls_future.result()
             strategy = strategy_future.result()
         matches = (
@@ -54,6 +167,18 @@ class DataPathRaceRunner:
             and _result_matches(adls.result, strategy.result, question.id)
         )
         live = adls.mode == "live-adls" and strategy.mode == "live-mcp"
+        emit(
+            "race",
+            "race.completed",
+            (
+                "Both live tables match exactly."
+                if matches and live
+                else "The saved answers match."
+                if matches
+                else "The answers differ, so no savings claim is valid."
+            ),
+            "completed" if matches else "failed",
+        )
         return DataPathRaceRun(
             question_id=question.id,
             started_at=started_at,
@@ -87,7 +212,11 @@ class AdlsDataPathRunner:
     account_url: str
     container: str
 
-    def run(self, question: DataPathQuestion) -> DataPathRun:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> DataPathRun:
         started = perf_counter()
         source = _download_csv(self.account_url, self.container, question.adls.path)
         elapsed_ms = (perf_counter() - started) * 1000
@@ -100,7 +229,11 @@ class FoundryAdlsDataPathRunner:
     credential: DefaultAzureCredential
     client: httpx.Client
 
-    def run(self, question: DataPathQuestion) -> DataPathRun:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> DataPathRun:
         started = perf_counter()
         try:
             response = self.client.post(
@@ -165,7 +298,11 @@ class FoundryAdlsDataPathRunner:
 class SavedDataPathRunner:
     catalog: DataPathCatalog
 
-    def run(self, question: DataPathQuestion) -> DataPathRun:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> DataPathRun:
         return DataPathRun(
             question_id=question.id,
             mode="saved-adls",
@@ -191,23 +328,39 @@ class LiveStrategyDataPathRunner:
     client: httpx.Client
     config: AssistantConfigStore
 
-    def run(self, question: DataPathQuestion) -> LiveStrategyBenchmark:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> LiveStrategyBenchmark:
         started = perf_counter()
+        request_body = {
+            "input": (
+                "Use live Strategy MCP only. Do not substitute a snapshot. "
+                f"Execute this exact read-only query:\n{question.strategy.query}\n"
+                "Return the query result as a compact table. Never change "
+                "the selected dimensions or metrics."
+            ),
+            "stream": progress is not None,
+        }
         try:
-            response = self.client.post(
-                self.endpoint,
-                headers={"Authorization": f"Bearer {self._token()}"},
-                json={
-                    "input": (
-                        "Use live Strategy MCP only. Do not substitute a snapshot. "
-                        f"Execute this exact read-only query:\n{question.strategy.query}\n"
-                        "Return the query result as a compact table. Never change "
-                        "the selected dimensions or metrics."
-                    ),
-                    "stream": False,
-                },
-            )
-            response.raise_for_status()
+            if progress is None:
+                response = self.client.post(
+                    self.endpoint,
+                    headers={"Authorization": f"Bearer {self._token()}"},
+                    json=request_body,
+                )
+                response.raise_for_status()
+                payload = response.json()
+            else:
+                with self.client.stream(
+                    "POST",
+                    self.endpoint,
+                    headers={"Authorization": f"Bearer {self._token()}"},
+                    json=request_body,
+                ) as response:
+                    response.raise_for_status()
+                    payload = self._read_stream(response, progress)
         except httpx.HTTPStatusError as error:
             request_id = (
                 error.response.headers.get("x-request-id")
@@ -227,11 +380,118 @@ class LiveStrategyDataPathRunner:
                 "The request was interrupted. "
                 "Check the Foundry agent and OAuth connection, then try again."
             ) from error
-        payload = response.json()
         elapsed_ms = (perf_counter() - started) * 1000
         return _live_strategy_result(
             question, payload, elapsed_ms, self.config
         )
+
+    @staticmethod
+    def _read_stream(
+        response: httpx.Response,
+        progress: DataPathProgressEmitter,
+    ) -> dict[str, object]:
+        final_response: dict[str, object] | None = None
+        for raw_line in response.iter_lines():
+            if not raw_line.startswith("data: "):
+                continue
+            data = raw_line.removeprefix("data: ")
+            if data == "[DONE]":
+                break
+            event = json.loads(data)
+            if not isinstance(event, dict):
+                continue
+            event_type = str(event.get("type", ""))
+            item = event.get("item") if isinstance(event.get("item"), dict) else {}
+            if event_type == "response.created":
+                progress(
+                    {
+                        "type": "progress",
+                        "lane": "mosaic",
+                        "stage": "agent.started",
+                        "label": "The Foundry prompt agent accepted the request.",
+                        "status": "started",
+                        "tool": None,
+                    }
+                )
+            elif (
+                event_type == "response.output_item.added"
+                and item.get("type") == "mcp_list_tools"
+            ):
+                progress(
+                    {
+                        "type": "progress",
+                        "lane": "mosaic",
+                        "stage": "tools.listing",
+                        "label": "The agent is checking the allowed Strategy tools.",
+                        "status": "running",
+                        "tool": "list_tools",
+                    }
+                )
+            elif (
+                event_type == "response.output_item.done"
+                and item.get("type") == "mcp_list_tools"
+            ):
+                progress(
+                    {
+                        "type": "progress",
+                        "lane": "mosaic",
+                        "stage": "tools.ready",
+                        "label": "The read-only Strategy tool set is ready.",
+                        "status": "completed",
+                        "tool": "list_tools",
+                    }
+                )
+            elif (
+                event_type == "response.output_item.added"
+                and item.get("type") == "mcp_call"
+            ):
+                tool = str(item.get("name") or "Strategy MCP")
+                progress(
+                    {
+                        "type": "progress",
+                        "lane": "mosaic",
+                        "stage": "mcp.started",
+                        "label": f"The agent is calling {tool}.",
+                        "status": "running",
+                        "tool": tool,
+                    }
+                )
+            elif (
+                event_type == "response.output_item.done"
+                and item.get("type") == "mcp_call"
+            ):
+                tool = str(item.get("name") or "Strategy MCP")
+                progress(
+                    {
+                        "type": "progress",
+                        "lane": "mosaic",
+                        "stage": "mcp.completed",
+                        "label": f"The {tool} result is ready.",
+                        "status": "completed",
+                        "tool": tool,
+                    }
+                )
+            elif (
+                event_type == "response.output_item.added"
+                and item.get("type") == "message"
+            ):
+                progress(
+                    {
+                        "type": "progress",
+                        "lane": "mosaic",
+                        "stage": "agent.answering",
+                        "label": "The agent is assembling the compact table.",
+                        "status": "running",
+                        "tool": None,
+                    }
+                )
+            elif event_type == "response.completed":
+                candidate = event.get("response")
+                if isinstance(candidate, dict):
+                    final_response = candidate
+        if final_response is None:
+            raise RuntimeError("The live Strategy agent stream ended without a result.")
+        return final_response
 
     def _token(self) -> str:
         return self.credential.get_token("https://ai.azure.com/.default").token
@@ -239,7 +499,11 @@ class LiveStrategyDataPathRunner:
 
 @dataclass
 class SavedStrategyDataPathRunner:
-    def run(self, question: DataPathQuestion) -> LiveStrategyBenchmark:
+    def run(
+        self,
+        question: DataPathQuestion,
+        progress: DataPathProgressEmitter | None = None,
+    ) -> LiveStrategyBenchmark:
         saved = question.strategy
         average_output = round(
             (saved.output_tokens_min + saved.output_tokens_max) / 2

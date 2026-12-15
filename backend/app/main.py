@@ -1,11 +1,15 @@
+import json
 import os
+from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from html import escape
 from pathlib import Path
+from queue import Queue
+from threading import Thread
 
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 
 from .assistant_config import AssistantConfigStore
 from .benchmarks import (
@@ -224,6 +228,75 @@ def run_data_path(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(error),
         ) from error
+
+
+@app.post("/api/data-path/run/stream", response_model=None)
+def stream_data_path(
+    payload: DataPathRunRequest, request: Request
+) -> StreamingResponse | JSONResponse:
+    session_id = request.headers.get("X-Demo-Session", "")
+    if len(session_id) < 24 or len(session_id) > 64:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A bounded browser session is required.",
+        )
+    rate_key = f"{request.client.host if request.client else 'unknown'}:{session_id}"
+    if not data_path_limiter.allow(rate_key):
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content={
+                "detail": (
+                    "The data-path limit was reached. Wait one minute and try again."
+                )
+            },
+        )
+    question = next(
+        (
+            item
+            for item in request.app.state.data_path_catalog.questions
+            if item.id == payload.question_id
+        ),
+        None,
+    )
+    if question is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="The selected data-path question does not exist.",
+        )
+
+    events: Queue[dict[str, object] | None] = Queue()
+
+    def execute() -> None:
+        try:
+            result = request.app.state.data_path_runner.run(question, events.put)
+            events.put(
+                {
+                    "type": "result",
+                    "result": result.model_dump(mode="json"),
+                }
+            )
+        except RuntimeError as error:
+            events.put({"type": "error", "message": str(error)})
+        finally:
+            events.put(None)
+
+    Thread(target=execute, daemon=True).start()
+
+    def output() -> Iterator[str]:
+        while True:
+            event = events.get()
+            if event is None:
+                break
+            yield json.dumps(event, separators=(",", ":")) + "\n"
+
+    return StreamingResponse(
+        output(),
+        media_type="application/x-ndjson",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.post("/api/reviews/run", response_model=ReviewRun)

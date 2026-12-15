@@ -339,8 +339,8 @@ const liveReview: ReviewRun = {
 
 const dataPathCatalog: DataPathCatalog = {
   mode: "live-head-to-head",
-  title: "Compare the data path, not just the answer",
-  lead: "Use one frozen question to compare the work behind each answer.",
+  title: "Prove the Mosaic model saves model tokens",
+  lead: "Use one frozen question to measure the Mosaic token-saving claim.",
   snapshot_start: "2026-11-01",
   snapshot_end: "2026-11-24",
   notice:
@@ -355,7 +355,7 @@ const dataPathCatalog: DataPathCatalog = {
       semantic_risk:
         "A natural-language query can choose the wrong borough field.",
       takeaway:
-        "Strategy reduces data tokens, while direct code can be faster.",
+        "Strategy returns compact governed facts after the exact answer is checked.",
       comparison_key: "borough",
       adls: {
         path: "strategy-buildings/building-review.csv",
@@ -619,7 +619,31 @@ test("switches to the Data Path Lab and verifies an exact result", async () => {
       new Response(JSON.stringify(dataPathCatalog), { status: 200 }),
     )
     .mockResolvedValueOnce(
-      new Response(JSON.stringify(dataPathRun), { status: 200 }),
+      new Response(
+        [
+          JSON.stringify({
+            type: "progress",
+            lane: "race",
+            stage: "race.started",
+            label:
+              "The app sent both live requests for the same saved question.",
+            status: "started",
+            tool: null,
+            elapsed_ms: 1,
+          }),
+          JSON.stringify({
+            type: "progress",
+            lane: "mosaic",
+            stage: "mcp.started",
+            label: "The agent is calling query.",
+            status: "running",
+            tool: "query",
+            elapsed_ms: 9000,
+          }),
+          JSON.stringify({ type: "result", result: dataPathRun }),
+        ].join("\n") + "\n",
+        { status: 200 },
+      ),
     );
 
   render(<App />);
@@ -630,26 +654,31 @@ test("switches to the Data Path Lab and verifies an exact result", async () => {
 
   expect(
     await screen.findByRole("heading", {
-      name: "Compare the data path, not just the answer",
+      name: "Prove the Mosaic model saves model tokens",
     }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByRole("heading", { name: "Read ADLS with managed identity" }),
   ).toBeInTheDocument();
   expect(
     screen.getByRole("heading", {
-      name: "Ask for governed facts through MCP",
+      name: "Prove the answer with a direct ADLS read",
     }),
   ).toBeInTheDocument();
   expect(
-    screen.getByText("297× less data than the raw CSV prompt"),
+    screen.getByRole("heading", {
+      name: "Send governed facts, not raw records, to the model",
+    }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText("297× less token work than the raw CSV prompt"),
   ).toBeInTheDocument();
 
   await userEvent.click(
-    screen.getByRole("button", { name: "Race both paths live" }),
+    screen.getByRole("button", { name: "Run the Mosaic proof live" }),
   );
 
   expect(await screen.findByText("Exact match")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Live Mosaic execution" }))
+    .toBeInTheDocument();
+  expect(screen.getByText("The agent is calling query.")).toBeInTheDocument();
   expect(screen.getByText("Latest live ADLS answer")).toBeInTheDocument();
   expect(
     screen.getByText("Both live paths returned the same governed answer."),

@@ -53,27 +53,30 @@ Say:
 
 ### 3. Start the live race — 30 seconds
 
-Click **Race both paths live**.
+Click **Run the Mosaic proof live**.
 
 Say:
 
-> The button starts the ADLS query and the Strategy MCP query together.
-> Neither result is shown as a winner until the exact-answer check finishes.
+> The button starts the ADLS control query and the Strategy MCP query together.
+> Watch the live activity on the page. The agent starts in Foundry, discovers
+> its allowed tools, identifies the project and model, and runs the pinned
+> query. The page exposes only safe lifecycle details, not prompts, hidden
+> reasoning, or raw tool output.
 
 If a local or test deployment uses saved results, say that clearly. Do not
 call it live.
 
-### 4. Compare time — 45 seconds
+### 4. Explain the time result — 45 seconds
 
 Point to the ADLS and Strategy time cards.
 
 Say:
 
 > Direct code can be faster because it is one fixed calculation. Strategy
-> adds model planning and MCP calls.
+> adds model planning and MCP calls, so speed is not the main claim.
 
-> The benefit is not simply that Mosaic always wins on speed. The benefit is
-> that the meaning of every number already lives in the shared model.
+> The claim is that Mosaic returns the same business answer while moving
+> far fewer tokens and preserving the shared metric meaning.
 
 ### 5. Compare token work — 1 minute
 
@@ -115,9 +118,9 @@ not valid until the definitions or snapshot are corrected.
 
 Say:
 
-> ADLS is the source store. Strategy Mosaic is the governed meaning. For a
-> fixed code calculation, direct ADLS can be faster. For AI and cross-team
-> reuse, Mosaic reduces raw data movement, repeated logic, and token work.
+> ADLS is the source store. Strategy Mosaic is the governed meaning. The
+> direct ADLS result checks correctness. Mosaic then provides the same answer
+> with far less raw-data token work and one definition for every AI tool.
 
 End with:
 

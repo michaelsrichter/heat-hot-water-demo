@@ -105,10 +105,10 @@
     },
     {
       "slug": "data-path-lab",
-      "title": "Live data path comparison",
+      "title": "Live Mosaic token-saving proof",
       "navLabel": "Data Path Lab",
-      "eyebrow": "ADLS and Strategy Mosaic",
-      "lead": "The browser starts two read-only queries for one frozen question. The API compares the real results before it reports a match, time, token, or cost benefit.",
+      "eyebrow": "Mosaic token efficiency",
+      "lead": "The browser proves that live Strategy Mosaic returns the same governed answer as ADLS while keeping raw CSV data out of the model prompt. It also shows the agent's safe tool lifecycle as the request runs.",
       "sources": [
         "data-path-lab.md"
       ],

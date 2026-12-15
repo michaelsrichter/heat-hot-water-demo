@@ -159,6 +159,21 @@ export type DataPathRaceRun = {
   comparison_note: string;
 };
 
+export type DataPathProgressEvent = {
+  type: "progress";
+  lane: "race" | "adls" | "mosaic";
+  stage: string;
+  label: string;
+  status: "started" | "running" | "completed" | "failed";
+  tool: string | null;
+  elapsed_ms: number;
+};
+
+export type DataPathStreamEvent =
+  | DataPathProgressEvent
+  | { type: "result"; result: DataPathRaceRun }
+  | { type: "error"; message: string };
+
 export type PipelineStep = {
   order: number;
   id: string;

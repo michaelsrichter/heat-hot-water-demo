@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="The browser starts two read-only queries for one frozen question. The API compares the real results before it reports a match, time, token, or cost benefit." />
+    <meta name="description" content="The browser proves that live Strategy Mosaic returns the same governed answer as ADLS while keeping raw CSV data out of the model prompt. It also shows the agent&#39;s safe tool lifecycle as the request runs." />
     <meta name="theme-color" content="#edf6fb" />
-    <title>Live data path comparison | HPD Heat &amp; Hot Water</title>
+    <title>Live Mosaic token-saving proof | HPD Heat &amp; Hot Water</title>
     <link rel="stylesheet" href="/docs/assets.css" />
     <script src="/docs/theme.js" defer></script>
   </head>
@@ -25,9 +25,9 @@
     <main id="main-content" class="docs-main">
       <section class="docs-hero">
         <div class="docs-hero__copy">
-          <p class="eyebrow">ADLS and Strategy Mosaic</p>
-          <h1>Live data path comparison</h1>
-          <p class="lead">The browser starts two read-only queries for one frozen question. The API compares the real results before it reports a match, time, token, or cost benefit.</p>
+          <p class="eyebrow">Mosaic token efficiency</p>
+          <h1>Live Mosaic token-saving proof</h1>
+          <p class="lead">The browser proves that live Strategy Mosaic returns the same governed answer as ADLS while keeping raw CSV data out of the model prompt. It also shows the agent&#39;s safe tool lifecycle as the request runs.</p>
           <div class="hero-actions">
             <a class="primary-link" href="/">Open live demo</a>
             <a class="secondary-link" href="/docs/">All documentation</a>
@@ -117,32 +117,33 @@
       
       <section class="source-section">
         <div class="source-section__label">Canonical source: <code>data-path-lab.md</code></div>
-        <h2>Live data path comparison</h2>
-<p>The Data Path Lab runs two read-only paths for the same saved business question:</p>
+        <h2>Live Mosaic token-saving proof</h2>
+<p>The Data Path Lab proves that Strategy Mosaic can answer a business question without sending the raw source file into a model. It runs two read-only calls for the same saved question:</p>
 <ol><li>The app asks the Foundry hosted agent to query an Azure Data Lake Storage</li></ol>
 <p>(ADLS) CSV with its Managed Identity.</p>
 <ol><li>The app invokes a read-only Microsoft Foundry prompt agent. The agent uses</li></ol>
 <p>Strategy Model Context Protocol (MCP) to query the Mosaic model.</p>
 <p>The two paths start at the same time. The API compares the returned answer before it reports a match.</p>
-<h3>Why compare three lanes</h3>
-<p>The public lab shows three useful cases:</p>
+<h3>What the three views prove</h3>
+<p>The public lab keeps one clear focus: Mosaic token savings. The other two views make the comparison fair and measurable.</p>
 
     <div class="doc-table-wrap">
       <table>
-        <thead><tr><th scope="col">Lane</th><th scope="col">What happens</th><th scope="col">Main benefit</th><th scope="col">Main tradeoff</th></tr></thead>
+        <thead><tr><th scope="col">View</th><th scope="col">What happens</th><th scope="col">What it proves</th></tr></thead>
         <tbody>
-          <tr><td>Direct ADLS code</td><td>The app reads a fixed CSV and applies a short aggregation in code</td><td>It can be very fast and uses no model tokens</td><td>The application must own every join and count rule</td></tr><tr><td>Raw file to model</td><td>A teaching baseline shows the token volume if the CSV text were sent to the model</td><td>It is simple to explain</td><td>It is wasteful, may exceed the model context window, and asks AI to rediscover business rules</td></tr><tr><td>Strategy Mosaic via MCP</td><td>A prompt agent calls the read-only Mosaic query and returns the governed result</td><td>The answer is compact and uses shared metric definitions</td><td>Tool discovery, model reasoning, and remote calls add time and tokens</td></tr>
+          <tr><td>Direct ADLS code</td><td>The app reads a fixed CSV and calculates the control answer</td><td>The live Mosaic result is correct</td></tr><tr><td>Raw file to model</td><td>A teaching baseline estimates the tokens if the whole CSV entered the prompt</td><td>How much raw data Mosaic keeps out of the model</td></tr><tr><td>Strategy Mosaic via MCP</td><td>The agent uses approved read-only tools and returns the governed result</td><td>The same answer needs far fewer tokens and one shared meaning</td></tr>
         </tbody>
       </table>
     </div>
 
-<p>The lab is not a promise that one route always wins. A fixed code query can be faster than an MCP tool call. The Mosaic value is one governed meaning plus a small result for every AI tool that uses it.</p>
-<h3>What the live race measures</h3>
+<p>Direct ADLS code may finish faster for one fixed calculation. The lab does not claim otherwise. Its main result is the lower token volume, plus the shared definitions that every AI tool gets from Mosaic.</p>
+<h3>What the live proof measures</h3>
 <p>For the ADLS path, the API records:</p>
 <ul><li>elapsed server time;</li><li>the allowlisted file path;</li><li>bytes read;</li><li>source rows read;</li><li>the token volume of the saved file if that text were sent to a model; and</li><li>the returned aggregate.</li></ul>
 <p>For the Strategy path, the API records:</p>
 <ul><li>elapsed server time;</li><li>the response model;</li><li>input, cached-input, output, reasoning, and total tokens;</li><li>completed and failed MCP calls;</li><li>estimated model cost from <code>config/models.json</code>; and</li><li>rows parsed from the real MCP query output.</li></ul>
 <p>The API does not trust the model&#39;s prose for the comparison. It reads the completed <code>query</code> tool output and parses that table.</p>
+<p>While the request is running, the browser receives safe events from the actual Foundry response stream. It shows when the agent starts, when it discovers allowed tools, which MCP tool is running, when each tool completes, and when the compact answer is ready. It does not show prompts, hidden model reasoning, tool arguments, or raw tool output.</p>
 <h3>Accuracy gate</h3>
 <p>The page labels a result <strong>Exact match</strong> only when the two parsed results agree. If either path differs, the API returns <strong>Mismatch</strong> and the page does not use that run to support a savings claim.</p>
 <p>The current questions pin exact Strategy identifiers:</p>
@@ -157,9 +158,9 @@
 <p>The race endpoint is bounded:</p>
 <ul><li>only two canned question IDs are accepted;</li><li>each browser session receives a short rate limit;</li><li>no arbitrary file path, SQL, or prompt is accepted;</li><li>raw CSV text and MCP secrets are not returned to the browser; and</li><li>errors are shown as errors, not as a false saved success.</li></ul>
 <h3>Interpreting the results</h3>
-<p>The strongest Mosaic result in this lab is the token-volume difference from the raw-file baseline. A direct code route may be faster. A Mosaic route is most valuable when many AI tools must use the same approved definition without each tool rewriting the joins and rules.</p>
-<p>In short:</p>
-<ul><li>use direct ADLS code for a fixed, owned aggregation;</li><li>do not send a raw CSV to a model when a compact query is available; and</li><li>use Strategy Mosaic when governed meaning must travel across tools.</li></ul>
+<p>The strongest Mosaic result is the token-volume difference from the raw-file baseline. A direct code route may be faster for one owned calculation. Mosaic is valuable because many AI tools can use the same approved definition without each tool sending raw records or rewriting the joins and rules.</p>
+<p>In short, the demo shows:</p>
+<ul><li>ADLS provides the exact control answer;</li><li>raw CSV text is the wasteful token baseline; and</li><li>Strategy Mosaic supplies the compact, governed answer that reduces token work.</li></ul>
       </section>
     
       
@@ -180,7 +181,7 @@
         <p>Not an official city service. It does not provide legal or emergency advice.</p>
       </div>
       <nav aria-label="Footer navigation"><a href="/#limits">Privacy and data limits</a><a href="/#limits">Terms</a><a href="/#glossary">Glossary</a><a href="/docs/architecture.html">How this was built</a><a href="/docs/">Docs home</a><a href="/docs/demo-script.html">Demo script</a><a href="/docs/data-path-demo-script.html">Data path script</a><a href="https://learn.microsoft.com/azure/ai-foundry/">Microsoft Foundry</a></nav>
-      <p class="colophon">Last updated 2026-12-14 · 8f9d7889da82 · Document managed head-to-head demo · Last updated 0 days ago - content current as of that date.</p>
+      <p class="colophon">Last updated 2026-12-15 · local-pending · Heat and Hot Water implementation · Last updated 0 days ago - content current as of that date.</p>
     </footer>
   </body>
 </html>

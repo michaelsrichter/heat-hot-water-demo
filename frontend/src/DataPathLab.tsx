@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { getDataPathCatalog, runDataPath } from "./api";
+import { getDataPathCatalog, streamDataPath } from "./api";
 import { getBrowserSessionId } from "./session";
 import type {
   BenchmarkTable,
   DataPathCatalog,
+  DataPathProgressEvent,
   DataPathQuestion,
   DataPathRaceRun,
 } from "./types";
@@ -84,7 +85,7 @@ function QuestionSelector({
 }) {
   return (
     <fieldset className="benchmark-question-list">
-      <legend>Choose a canned question</legend>
+      <legend>Select a proof question</legend>
       {questions.map((question, index) => (
         <label
           className={`benchmark-question ${
@@ -107,6 +108,60 @@ function QuestionSelector({
         </label>
       ))}
     </fieldset>
+  );
+}
+
+function LiveExecution({
+  events,
+  running,
+}: {
+  events: DataPathProgressEvent[];
+  running: boolean;
+}) {
+  if (!events.length && !running) return null;
+  const latestElapsed = events.at(-1)?.elapsed_ms ?? 0;
+
+  return (
+    <section className="benchmark-live" aria-live="polite" aria-atomic="false">
+      <div className="benchmark-live__heading">
+        <div>
+          <p className="eyebrow">Observed activity</p>
+          <h3>Live Mosaic execution</h3>
+          <p>
+            The app shows safe lifecycle and tool events. It does not expose
+            prompts, hidden reasoning, tool arguments, or raw records.
+          </p>
+        </div>
+        <span className={running ? "is-running" : ""}>
+          {running ? "Running" : "Complete"} ·{" "}
+          {formatDuration(latestElapsed)}
+        </span>
+      </div>
+      <ol className="benchmark-live__steps">
+        {events.map((event, index) => (
+          <li
+            className={`benchmark-live__step benchmark-live__step--${event.lane} benchmark-live__step--${event.status}`}
+            key={`${event.stage}-${event.tool ?? "none"}-${index}`}
+          >
+            <span>{index + 1}</span>
+            <div>
+              <strong>{event.label}</strong>
+              <small>
+                {event.lane === "mosaic"
+                  ? event.tool
+                    ? `Strategy MCP · ${event.tool}`
+                    : "Foundry agent"
+                  : event.lane === "adls"
+                    ? "ADLS control lane"
+                    : "Comparison API"}{" "}
+                · {formatDuration(event.elapsed_ms)}
+              </small>
+            </div>
+            <b>{event.status === "completed" ? "Done" : event.status}</b>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -135,6 +190,9 @@ export default function DataPathLab() {
   const [run, setRun] = useState<DataPathRaceRun | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [progressEvents, setProgressEvents] = useState<
+    DataPathProgressEvent[]
+  >([]);
 
   useEffect(() => {
     getDataPathCatalog()
@@ -211,8 +269,15 @@ export default function DataPathLab() {
     setLoading(true);
     setError("");
     setRun(null);
+    setProgressEvents([]);
     try {
-      setRun(await runDataPath(question.id, getBrowserSessionId()));
+      setRun(
+        await streamDataPath(
+          question.id,
+          getBrowserSessionId(),
+          (event) => setProgressEvents((current) => [...current, event]),
+        ),
+      );
     } catch (cause: unknown) {
       setError(
         cause instanceof Error
@@ -253,10 +318,13 @@ export default function DataPathLab() {
       <section className="benchmark-section" aria-labelledby="question-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">Two short demonstrations</p>
+            <p className="eyebrow">Two measured proof points</p>
             <h2 id="question-title">Ask one pinned business question</h2>
           </div>
-          <p>Keep the question fixed so only the data path changes.</p>
+          <p>
+            Keep the question and snapshot fixed so the token-saving claim is
+            measured fairly.
+          </p>
         </div>
         <QuestionSelector
           questions={catalog.questions}
@@ -265,6 +333,7 @@ export default function DataPathLab() {
             setSelectedId(id);
             setRun(null);
             setError("");
+            setProgressEvents([]);
           }}
         />
       </section>
@@ -288,17 +357,21 @@ export default function DataPathLab() {
             disabled={loading}
           >
             {loading
-              ? "Running both paths…"
+              ? "Running the live proof…"
               : run?.mode === "live-head-to-head"
-                ? "Race both paths again"
-                : "Race both paths live"}
+                ? "Run the Mosaic proof again"
+                : "Run the Mosaic proof live"}
           </button>
         </div>
 
+        <LiveExecution events={progressEvents} running={loading} />
+
         <div className="benchmark-lanes">
           <article className="benchmark-lane benchmark-lane--adls">
-            <span className="benchmark-lane__tag">1 · Direct code query</span>
-            <h3>Read ADLS with managed identity</h3>
+            <span className="benchmark-lane__tag">
+              Accuracy control · Direct code query
+            </span>
+            <h3>Prove the answer with a direct ADLS read</h3>
             <p>{question.adls.description}</p>
             <div className="benchmark-metrics">
               <Metric
@@ -324,17 +397,19 @@ export default function DataPathLab() {
               />
             </div>
             <p className="benchmark-path-note">
-              This is often fast. The tradeoff is that application code must
-              know the metric rules.
+              This control proves the returned values. It is fast for one
+              fixed calculation because the application owns the metric rules.
             </p>
           </article>
 
           <article className="benchmark-lane benchmark-lane--raw">
-            <span className="benchmark-lane__tag">2 · Naive raw-to-model</span>
-            <h3>Send the file text to an AI model</h3>
+            <span className="benchmark-lane__tag">
+              Wasteful baseline · Raw file to model
+            </span>
+            <h3>Show the token cost of moving the whole file</h3>
             <p>
-              This is a teaching baseline, not the recommended design. It is
-              much larger than the model needs.
+              This teaching baseline shows what happens when the CSV text enters
+              the prompt. It is not used to answer this question.
             </p>
             <div className="benchmark-metrics">
               <Metric
@@ -361,11 +436,11 @@ export default function DataPathLab() {
           </article>
 
           <article className="benchmark-lane benchmark-lane--mosaic">
-            <span className="benchmark-lane__tag">3 · Strategy Mosaic</span>
-            <h3>Ask for governed facts through MCP</h3>
+            <span className="benchmark-lane__tag">Demo focus · Strategy Mosaic</span>
+            <h3>Send governed facts, not raw records, to the model</h3>
             <p>
-              The model orchestrates a read-only query against exact Strategy
-              dimensions and measures.
+              The agent uses read-only MCP tools to ask for the approved
+              measures and receives only the compact business answer.
             </p>
             <div className="benchmark-metrics">
               <Metric
@@ -406,22 +481,23 @@ export default function DataPathLab() {
               />
             </div>
             <p className="benchmark-path-note">
-              This path is governed, but it still includes model reasoning and
-              MCP tool overhead.
+              Mosaic keeps the business meaning in one shared model and reduces
+              the token work every downstream AI tool must repeat.
             </p>
           </article>
         </div>
 
         <div className="benchmark-savings">
           <div>
-            <p className="eyebrow">Compact data path</p>
+            <p className="eyebrow">Measured Mosaic advantage</p>
             <h3>
-              {tokenRatio.toLocaleString("en-US")}× less data than the raw CSV
-              prompt
+              {tokenRatio.toLocaleString("en-US")}× less token work than the raw
+              CSV prompt
             </h3>
             <p>
-              Strategy used about {(tokenReduction * 100).toFixed(2)}% fewer
-              tokens than sending the saved file text to the model.
+              Mosaic returns the same governed answer while using about{" "}
+              {(tokenReduction * 100).toFixed(2)}% fewer tokens than sending the
+              saved file text to the model.
             </p>
           </div>
           <div className="benchmark-token-bar" aria-hidden="true">
@@ -444,6 +520,15 @@ export default function DataPathLab() {
               )}{" "}
               tokens
             </span>
+          </div>
+          <div className="benchmark-savings__avoided">
+            <strong>
+              {Math.max(
+                0,
+                Math.round(rawTokens - strategyAverageTokens),
+              ).toLocaleString("en-US")}
+            </strong>
+            <span>estimated raw-data tokens kept out of the model prompt</span>
           </div>
         </div>
 
@@ -486,7 +571,7 @@ export default function DataPathLab() {
             <strong>
               {run
                 ? run.comparison_note
-                : "Race both paths to check the live ADLS result against the live Strategy answer."}
+                : "Run the proof to compare the live ADLS control answer with the live Mosaic answer."}
             </strong>
             <p>{question.takeaway}</p>
           </div>
@@ -531,29 +616,29 @@ export default function DataPathLab() {
 
       <section className="benchmark-section benchmark-conclusion">
         <div>
-          <p className="eyebrow">No single path wins every goal</p>
-          <h2>Choose the path for the job.</h2>
+          <p className="eyebrow">The Mosaic advantage</p>
+          <h2>Less raw data. The same governed answer.</h2>
         </div>
         <div className="benchmark-conclusion__grid">
           <article>
-            <strong>Direct ADLS code</strong>
+            <strong>Token savings</strong>
             <p>
-              Best for fixed, simple queries when one team owns the metric
-              logic.
+              {Math.round(tokenReduction * 100).toLocaleString("en-US")}% fewer
+              tokens than moving the raw CSV into the prompt.
             </p>
           </article>
           <article>
-            <strong>Raw file to a model</strong>
+            <strong>Governed meaning</strong>
             <p>
-              Avoid for large files. It wastes tokens and asks AI to rediscover
-              rules.
+              Every agent uses the same complaint, violation, borough, and date
+              definitions.
             </p>
           </article>
           <article>
-            <strong>Strategy Mosaic</strong>
+            <strong>Visible execution</strong>
             <p>
-              Best when many tools need one governed meaning and a compact
-              result.
+              The demo shows the agent's real tool sequence and exact-result
+              check as the live request completes.
             </p>
           </article>
         </div>

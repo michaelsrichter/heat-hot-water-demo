@@ -434,7 +434,7 @@ function OpenWorkDashboard({ pipeline }: { pipeline: DataPipeline }) {
       <p className="strategy-source-status">
         <strong>Where the numbers come from:</strong>{" "}
         {pipeline.strategy_source === "strategy-mosaic-mcp"
-          ? "This review page uses verified borough totals saved with the governed pipeline. Use Data Path Lab to run a fresh ADLS query and a fresh Strategy MCP query together. Open counts and 311 context still come from the governed snapshot."
+          ? "This review page uses verified borough totals saved with the governed pipeline. Use Data Path Lab to prove the live Mosaic token savings with a fresh ADLS control and Strategy MCP query. Open counts and 311 context still come from the governed snapshot."
           : pipeline.manifest_source === "bundled-snapshot"
             ? pipeline.manifest_notice
             : pipeline.strategy_source === "strategy-mosaic-mcp-mock"
@@ -582,7 +582,7 @@ function OpenWorkDashboard({ pipeline }: { pipeline: DataPipeline }) {
           relationships. Borough complaint and candidate-violation totals come
           from a verified MCP query. Open-work counts and 311 context stay on
           the governed saved export <GlossaryTip term="governedSnapshot" />.
-          Data Path Lab runs a new live ADLS and Strategy query on demand.
+          Data Path Lab runs a new live Mosaic token-saving proof on demand.
         </p>
         <p>
           Current connection:{" "}
@@ -1356,7 +1356,7 @@ export default function App() {
             onClick={() => setDemoMode("data-path")}
           >
             <strong>Data Path Lab</strong>
-            <small>Compare ADLS and Strategy Mosaic</small>
+            <small>Prove Mosaic token savings</small>
           </button>
         </nav>
 
